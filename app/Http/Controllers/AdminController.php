@@ -30,21 +30,6 @@ class AdminController extends Controller
 
     private const RELASI_LAPORAN = ['registrasi.mahasiswa', 'registrasi.slot.konselor.pengguna', 'kategoriKeluhan', 'tingkatUrgensi', 'statusLaporan', 'riwayatStatus'];
 
-    public function beranda()
-    {
-        $diajukan = LaporanKonseling::berstatus('Diajukan')->with(self::RELASI_LAPORAN)->get();
-        $revisi = LaporanKonseling::berstatus('Revisi')->with('riwayatStatus')->get();
-
-        return view('admin.beranda', [
-            'menunggu' => $diajukan->count(),
-            'tinggi' => $diajukan->filter(fn ($l) => $l->tingkatUrgensi->nama === 'Tinggi')->count(),
-            'tertua' => $diajukan->map(fn ($l) => $l->waktuStatus('Diajukan'))->filter()->min(),
-            'revisi' => $revisi->count(),
-            'revisiTerakhir' => $revisi->map(fn ($l) => $l->waktuStatus('Revisi'))->filter()->max(),
-            'terbaru' => $diajukan->sortByDesc(fn ($l) => $l->waktuStatus('Diajukan'))->take(5),
-        ]);
-    }
-
     // Dashboard layanan: angka agregat tanpa identitas mahasiswa
     public function dashboard(Request $request)
     {

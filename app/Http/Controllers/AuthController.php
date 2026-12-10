@@ -10,26 +10,27 @@ use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
-    private const BERANDA = ['mahasiswa' => 'mahasiswa.beranda', 'konselor' => 'konselor.jadwal', 'admin' => 'admin.beranda'];
+    private const BERANDA = ['mahasiswa' => 'mahasiswa.beranda', 'konselor' => 'konselor.jadwal', 'admin' => 'admin.dashboard'];
 
-    // Akun mahasiswa yang boleh dipakai login demo (NIM dari DummySeeder)
-    private const DEMO_MAHASISWA = ['1202220137', '1202220045'];
+    // Akun yang boleh dipakai login demo, per peran: kolom pengenal => daftar nilai (dari DummySeeder)
+    private const DEMO = [
+        'mahasiswa' => ['nim', ['1202220137', '1202220045']],
+        'konselor' => ['email', ['dewi.anggraini@telkomuniversity.ac.id', 'bayu.saputra@telkomuniversity.ac.id', 'laras.wulandari@telkomuniversity.ac.id']],
+    ];
 
     // shortcut: SSO Microsoft belum dipasang; di local/testing atau DEMO_LOGIN=true langsung masuk sebagai akun demo. Ganti dengan Socialite (microsoft-azure).
     public function sso(Request $request)
     {
         abort_unless(app()->environment('local', 'testing') || config('app.demo_login'), 404);
         $peran = $request->query('peran') === 'konselor' ? 'konselor' : 'mahasiswa';
-        if ($peran === 'mahasiswa') {
-            $akun = User::where('peran', 'mahasiswa')->whereIn('nim', self::DEMO_MAHASISWA)->get()
-                ->sortBy(fn ($u) => array_search($u->nim, self::DEMO_MAHASISWA))->values();
-            if (! $request->filled('akun')) {
-                return $akun->isEmpty() ? redirect()->route('masuk.gagal') : view('auth.pilih-akun', ['akun' => $akun]);
-            }
+        [$kolom, $daftar] = self::DEMO[$peran];
+        $akun = User::where('peran', $peran)->whereIn($kolom, $daftar)
+            ->when($peran === 'konselor', fn ($q) => $q->whereHas('konselor', fn ($k) => $k->where('aktif', true)))
+            ->get()->sortBy(fn ($u) => array_search($u->$kolom, $daftar))->values();
+        if (! $request->filled('akun')) {
+            return $akun->isEmpty() ? redirect()->route('masuk.gagal') : view('auth.pilih-akun', ['akun' => $akun, 'peran' => $peran, 'kolom' => $kolom]);
         }
-        $user = $peran === 'konselor'
-            ? User::where('peran', 'konselor')->whereHas('konselor', fn ($q) => $q->where('aktif', true))->orderBy('id')->first()
-            : $akun->firstWhere('nim', (string) $request->query('akun'));
+        $user = $akun->firstWhere($kolom, (string) $request->query('akun'));
         if (! $user) {
             return redirect()->route('masuk.gagal');
         }
@@ -48,7 +49,7 @@ class AuthController extends Controller
         $request->session()->regenerate();
         AuditLog::catat('login_admin', 'pengguna', Auth::id());
 
-        return redirect()->intended(route('admin.beranda'));
+        return redirect()->intended(route('admin.dashboard'));
     }
 
     public function keluar(Request $request)

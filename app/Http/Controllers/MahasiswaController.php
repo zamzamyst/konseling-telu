@@ -36,7 +36,7 @@ class MahasiswaController extends Controller
 
         $upcoming = SlotJadwal::where('konselor_id', $konselor?->id)->where('aktif', true)->where('mulai', '>', now())
             ->with('registrasiAktif')->orderBy('mulai')->get();
-        $days = $upcoming->groupBy(fn ($s) => $s->mulai->toDateString())->keys()->take(5);
+        $days = $upcoming->groupBy(fn ($s) => $s->mulai->toDateString())->keys();
         $tanggal = $days->contains($request->query('tanggal')) ? $request->query('tanggal') : $days->first();
         $slots = $upcoming->filter(fn ($s) => $s->mulai->toDateString() === $tanggal)->values();
         // Slot "dipilih" = slot yang kunci sementaranya masih milik mahasiswa ini (lihat tahan())

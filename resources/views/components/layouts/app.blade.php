@@ -12,14 +12,14 @@
             'riwayat' => ['Riwayat Laporan', 'clipboard-list', 'konselor.riwayat', 'Laporan'],
         ],
         'admin' => [
-            'beranda' => ['Beranda', 'home', 'admin.beranda', 'Beranda'],
             'dashboard' => ['Dashboard', 'chart', 'admin.dashboard', 'Dasbor'],
-            'analisis' => ['Analisis Lanjutan', 'chart', 'admin.analisis', 'Analisis'],
-            'slot' => ['Kelola Jadwal & Slot', 'calendar', 'admin.slot', 'Slot'],
-            'konselor' => ['Kelola Konselor', 'users', 'admin.konselor', 'Konselor'],
+            'analisis' => ['Analisis Lanjutan', 'trending-up', 'admin.analisis', 'Analisis'],
             'peninjauan' => ['Peninjauan Laporan', 'file-check', 'admin.peninjauan', 'Tinjau'],
-            'master' => ['Master Data', 'clipboard-list', 'admin.master', 'Master'],
-            'audit' => ['Audit Log', 'history', 'admin.audit', 'Audit'],
+            'slot' => ['Kelola Jadwal Konseling', 'calendar', 'admin.slot', 'Jadwal'],
+            'konselor' => ['Kelola Konselor', 'users', 'admin.konselor', 'Konselor'],
+            // Elemen ke-5: nama grup dropdown di sidebar desktop
+            'master' => ['Master Data', 'clipboard-list', 'admin.master', 'Master', 'Pengaturan'],
+            'audit' => ['Audit Log', 'history', 'admin.audit', 'Audit', 'Pengaturan'],
         ],
     ];
     $user = auth()->user();
@@ -47,8 +47,24 @@
             </div>
 
             <nav aria-label="Menu utama" class="hidden lg:mt-8 lg:flex lg:flex-col lg:gap-1">
-                @foreach ($menus[$role] as $key => [$label, $icon, $routeName])
-                    <x-nav-item :href="route($routeName)" :icon="$icon" :active="$key === $active">{{ $label }}</x-nav-item>
+                @foreach (collect($menus[$role])->groupBy(fn ($m) => $m[4] ?? '', true) as $grup => $items)
+                    @if ($grup === '')
+                        @foreach ($items as $key => [$label, $icon, $routeName])
+                            <x-nav-item :href="route($routeName)" :icon="$icon" :active="$key === $active">{{ $label }}</x-nav-item>
+                        @endforeach
+                    @else
+                        <details class="group/grup mt-3" @if ($items->has($active)) open @endif>
+                            <summary class="flex h-11 cursor-pointer list-none items-center gap-3 rounded-full px-4 text-xs font-semibold tracking-[.08em] text-text-secondary uppercase transition-colors hover:bg-surface/70 hover:text-text [&::-webkit-details-marker]:hidden">
+                                <x-icon name="settings" class="size-[18px]" />{{ $grup }}
+                                <x-icon name="chevron-down" class="ml-auto size-4 transition-transform duration-200 group-open/grup:rotate-180" />
+                            </summary>
+                            <div class="mt-1 flex flex-col gap-1 pl-4">
+                                @foreach ($items as $key => [$label, $icon, $routeName])
+                                    <x-nav-item :href="route($routeName)" :icon="$icon" :active="$key === $active">{{ $label }}</x-nav-item>
+                                @endforeach
+                            </div>
+                        </details>
+                    @endif
                 @endforeach
             </nav>
 

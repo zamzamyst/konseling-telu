@@ -45,7 +45,7 @@ class ScreensTest extends TestCase
         }
 
         $diajukan = LaporanKonseling::berstatus('Diajukan')->first();
-        foreach (['/admin', '/admin/dashboard', '/admin/analisis', '/admin/peninjauan', '/admin/peninjauan?status=Revisi', "/admin/peninjauan/{$diajukan->id}", '/admin/slot', '/admin/konselor',
+        foreach (['/admin/dashboard', '/admin/analisis', '/admin/peninjauan', '/admin/peninjauan?status=Revisi', "/admin/peninjauan/{$diajukan->id}", '/admin/slot', '/admin/konselor',
             '/admin/master-data', '/admin/master-data?tabel=status_laporan', '/admin/audit-log', '/admin/audit-log?aksi=setujui_laporan&peran=admin'] as $url) {
             $this->actingAs($this->admin())->get($url)->assertOk()->assertSee('Siti Rahmawati');
         }
@@ -99,24 +99,52 @@ class ScreensTest extends TestCase
         }
     }
 
+    public function test_december_slots_cover_every_workday_without_overlap(): void
+    {
+        $this->seed(\Database\Seeders\SlotDesemberSeeder::class);
+        $jumlah = SlotJadwal::count();
+        $this->seed(\Database\Seeders\SlotDesemberSeeder::class);
+        $this->assertSame($jumlah, SlotJadwal::count(), 'dijalankan ulang tidak menambah slot');
+
+        $dewi = $this->konselor()->konselor->id;
+        $hariKerja = collect(\Carbon\CarbonPeriod::create('2026-12-01', '2026-12-31'))->filter(fn ($d) => $d->isWeekday() && $d->toDateString() !== '2026-12-25');
+        foreach ($hariKerja as $d) {
+            $slots = SlotJadwal::where('konselor_id', $dewi)->whereDate('mulai', $d)->orderBy('mulai')->get();
+            // Tiap jam 09–17 tertutup slot (baru 2 jam atau slot lama yang bentrok)
+            foreach (\Database\Seeders\SlotDesemberSeeder::JAM_MULAI as $jam) {
+                $this->assertTrue($slots->contains(fn ($s) => $s->mulai->hour < $jam + 2 && $s->selesai->hour > $jam), $d->toDateString()." $jam");
+            }
+            // Tidak ada slot yang saling tumpang tindih
+            $slots->sliding(2)->each(fn ($p) => $this->assertTrue($p->first()->selesai->lte($p->last()->mulai), $d->toDateString()));
+        }
+        $this->assertFalse(SlotJadwal::whereDate('mulai', '2026-12-25')->exists(), 'libur Natal tidak diberi slot');
+    }
+
     public function test_guests_and_wrong_roles_are_blocked(): void
     {
         $this->get('/mahasiswa')->assertRedirect('/masuk');
         $this->get('/admin')->assertRedirect('/admin/masuk');
         $this->actingAs($this->mahasiswa())->get('/admin')->assertForbidden();
+        // Beranda admin sudah dihapus: /admin langsung ke Dashboard
+        $this->actingAs($this->admin())->get('/admin')->assertRedirect('/admin/dashboard');
         $this->actingAs($this->konselor())->get('/mahasiswa')->assertForbidden();
     }
 
     public function test_admin_login_requires_correct_password(): void
     {
         $this->post('/admin/masuk', ['email' => 'admin.konseling@telkomuniversity.ac.id', 'password' => 'salah'])->assertSessionHasErrors('email');
-        $this->post('/admin/masuk', ['email' => 'admin.konseling@telkomuniversity.ac.id', 'password' => 'password'])->assertRedirect('/admin');
+        $this->post('/admin/masuk', ['email' => 'admin.konseling@telkomuniversity.ac.id', 'password' => 'password'])->assertRedirect('/admin/dashboard');
         $this->assertAuthenticatedAs($this->admin());
     }
 
     public function test_dev_sso_logs_in_demo_accounts(): void
     {
-        $this->get('/masuk/sso?peran=konselor')->assertRedirect('/konselor');
+        // Konselor juga memilih dari 3 akun demo dulu; akun di luar daftar ditolak
+        $this->get('/masuk/sso?peran=konselor')->assertOk()->assertSee('Dewi Anggraini')->assertSee('Bayu Saputra')->assertSee('Laras Wulandari')->assertDontSee('Hendra Gunawan');
+        $this->assertGuest();
+        $this->get('/masuk/sso?peran=konselor&akun=hendra.gunawan@telkomuniversity.ac.id')->assertRedirect('/masuk/gagal');
+        $this->assertGuest();
+        $this->get('/masuk/sso?peran=konselor&akun=dewi.anggraini@telkomuniversity.ac.id')->assertRedirect('/konselor');
         $this->assertAuthenticatedAs($this->konselor());
     }
 
