@@ -64,6 +64,9 @@ document.addEventListener('click', (e) => {
 document.addEventListener('change', (e) => {
     if (e.target.form?.method.toLowerCase() === 'get') saveScroll();
 });
+// Bilah bawah yang bisa digeser: tampilkan menu aktif
+document.querySelector('[data-nav-scroll] [aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+
 // Form POST yang kembali ke halaman ini (pilih/lepas slot) menandai diri dengan data-keep-scroll
 document.addEventListener('submit', (e) => {
     if (e.target.matches('[data-keep-scroll]')) saveScroll();

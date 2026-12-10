@@ -11,6 +11,8 @@ use App\Models\SlotJadwal;
 use App\Models\StatusLaporan;
 use App\Models\TingkatUrgensi;
 use App\Models\User;
+use App\Support\Looker;
+use App\Support\Statistik;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -41,6 +43,21 @@ class AdminController extends Controller
             'revisiTerakhir' => $revisi->map(fn ($l) => $l->waktuStatus('Revisi'))->filter()->max(),
             'terbaru' => $diajukan->sortByDesc(fn ($l) => $l->waktuStatus('Diajukan'))->take(5),
         ]);
+    }
+
+    // Dashboard layanan: angka agregat tanpa identitas mahasiswa
+    public function dashboard(Request $request)
+    {
+        $rentang = array_key_exists((string) $request->query('rentang'), Statistik::RENTANG) ? (string) $request->query('rentang') : '6';
+        [$dari, $sampai] = Statistik::batas($rentang);
+
+        return view('admin.dashboard', ['s' => Statistik::hitung($dari, $sampai), 'rentang' => $rentang, 'dari' => $dari, 'sampai' => $sampai->copy()->subDay()]);
+    }
+
+    // Laporan Looker Studio untuk analisis lanjutan; URL embed dari LOOKER_EMBED_URL
+    public function analisis()
+    {
+        return view('admin.analisis', ['url' => Looker::urlEmbed(), 'buka' => Looker::urlBuka()]);
     }
 
     public function peninjauan(Request $request)

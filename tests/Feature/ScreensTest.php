@@ -45,9 +45,57 @@ class ScreensTest extends TestCase
         }
 
         $diajukan = LaporanKonseling::berstatus('Diajukan')->first();
-        foreach (['/admin', '/admin/peninjauan', '/admin/peninjauan?status=Revisi', "/admin/peninjauan/{$diajukan->id}", '/admin/slot', '/admin/konselor',
+        foreach (['/admin', '/admin/dashboard', '/admin/analisis', '/admin/peninjauan', '/admin/peninjauan?status=Revisi', "/admin/peninjauan/{$diajukan->id}", '/admin/slot', '/admin/konselor',
             '/admin/master-data', '/admin/master-data?tabel=status_laporan', '/admin/audit-log', '/admin/audit-log?aksi=setujui_laporan&peran=admin'] as $url) {
             $this->actingAs($this->admin())->get($url)->assertOk()->assertSee('Siti Rahmawati');
+        }
+    }
+
+    public function test_dashboard_is_admin_only_and_shows_aggregates_only(): void
+    {
+        $this->get('/admin/dashboard')->assertRedirect('/admin/masuk');
+        $this->actingAs($this->mahasiswa())->get('/admin/dashboard')->assertForbidden();
+        $this->actingAs($this->konselor())->get('/admin/analisis')->assertForbidden();
+
+        foreach (['', '?rentang=3', '?rentang=12', '?rentang=semua', '?rentang=x'] as $q) {
+            $res = $this->actingAs($this->admin())->get('/admin/dashboard'.$q)->assertOk();
+            // Tidak ada identitas mahasiswa di halaman agregat
+            foreach (User::where('peran', 'mahasiswa')->pluck('nim') as $nim) {
+                $res->assertDontSee($nim);
+            }
+        }
+        $this->actingAs($this->admin())->get('/admin/dashboard?rentang=semua')->assertSee('Sesi terlaksana')->assertSee('Kategori keluhan');
+    }
+
+    public function test_dashboard_numbers_match_the_database(): void
+    {
+        [$dari, $sampai] = \App\Support\Statistik::batas('semua');
+        $s = \App\Support\Statistik::hitung($dari, $sampai);
+        $laporan = LaporanKonseling::whereHas('registrasi.slot', fn ($q) => $q->where('mulai', '>=', $dari)->where('mulai', '<', $sampai))->count();
+
+        $this->assertSame($laporan, array_sum($s['laporan']));
+        $this->assertSame($laporan, array_sum($s['urgensi']));
+        $this->assertSame($laporan, array_sum($s['kategori']));
+        $this->assertSame($s['terlaksana'], array_sum($s['sesi']));
+        $this->assertLessThanOrEqual(1.0, $s['utilisasi']);
+        $this->assertCount(count($s['bulan']), $s['sesi']);
+    }
+
+    public function test_looker_page_embeds_only_google_urls(): void
+    {
+        $id = '5cd13a82-6b48-4d3d-ab02-b1c6959da706';
+        config(['services.looker.url' => '']);
+        $this->actingAs($this->admin())->get('/admin/analisis')->assertOk()->assertSee('belum disambungkan')->assertDontSee('<iframe', false);
+
+        // Kode iframe dari Looker Studio (dengan titik dua salah ketik pada host) dirapikan menjadi URL embed bersih
+        config(['services.looker.url' => '<iframe width="600" src="https://datastudio.google.com:/embed/reporting/'.$id.'/page/IGKFG" frameborder="0"></iframe>']);
+        $this->actingAs($this->admin())->get('/admin/analisis')->assertOk()
+            ->assertSee('src="https://lookerstudio.google.com/embed/reporting/'.$id.'/page/IGKFG"', false)
+            ->assertSee('href="https://lookerstudio.google.com/reporting/'.$id.'/page/IGKFG"', false);
+
+        foreach (['https://evil.example/embed/reporting/'.$id.'/page/IGKFG', 'https://lookerstudio.google.com.evil.example/embed/reporting/'.$id.'/page/x', 'javascript:alert(1)'] as $jahat) {
+            config(['services.looker.url' => $jahat]);
+            $this->assertNull(\App\Support\Looker::urlEmbed(), $jahat);
         }
     }
 

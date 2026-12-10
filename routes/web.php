@@ -39,6 +39,8 @@ Route::prefix('konselor')->name('konselor.')->middleware('peran:konselor')->cont
 
 Route::prefix('admin')->name('admin.')->middleware('peran:admin')->controller(AdminController::class)->group(function () {
     Route::get('/', 'beranda')->name('beranda');
+    Route::get('/dashboard', 'dashboard')->name('dashboard');
+    Route::get('/analisis', 'analisis')->name('analisis');
     Route::get('/peninjauan', 'peninjauan')->name('peninjauan');
     Route::get('/peninjauan/{laporan}', 'tinjau')->name('peninjauan.tinjau');
     Route::post('/peninjauan/{laporan}', 'keputusan')->name('peninjauan.keputusan');
