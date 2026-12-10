@@ -14,7 +14,7 @@
             </x-note>
         @endif
 
-        <fieldset class="flex flex-col gap-3">
+        <fieldset class="flex min-w-0 flex-col gap-3">
             <legend class="sr-only">Peran</legend>
             @foreach ([
                 ['mahasiswa', 'Mahasiswa', 'Daftar sesi konseling dan unduh hasil konseling.', 'calendar-plus', true],

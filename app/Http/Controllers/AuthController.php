@@ -12,14 +12,24 @@ class AuthController extends Controller
 {
     private const BERANDA = ['mahasiswa' => 'mahasiswa.beranda', 'konselor' => 'konselor.jadwal', 'admin' => 'admin.beranda'];
 
+    // Akun mahasiswa yang boleh dipakai login demo (NIM dari DummySeeder)
+    private const DEMO_MAHASISWA = ['1202220137', '1202220045'];
+
     // shortcut: SSO Microsoft belum dipasang; di local/testing atau DEMO_LOGIN=true langsung masuk sebagai akun demo. Ganti dengan Socialite (microsoft-azure).
     public function sso(Request $request)
     {
         abort_unless(app()->environment('local', 'testing') || config('app.demo_login'), 404);
         $peran = $request->query('peran') === 'konselor' ? 'konselor' : 'mahasiswa';
+        if ($peran === 'mahasiswa') {
+            $akun = User::where('peran', 'mahasiswa')->whereIn('nim', self::DEMO_MAHASISWA)->get()
+                ->sortBy(fn ($u) => array_search($u->nim, self::DEMO_MAHASISWA))->values();
+            if (! $request->filled('akun')) {
+                return $akun->isEmpty() ? redirect()->route('masuk.gagal') : view('auth.pilih-akun', ['akun' => $akun]);
+            }
+        }
         $user = $peran === 'konselor'
             ? User::where('peran', 'konselor')->whereHas('konselor', fn ($q) => $q->where('aktif', true))->orderBy('id')->first()
-            : User::where('nim', '1202220137')->first() ?? User::where('peran', 'mahasiswa')->orderBy('id')->first();
+            : $akun->firstWhere('nim', (string) $request->query('akun'));
         if (! $user) {
             return redirect()->route('masuk.gagal');
         }

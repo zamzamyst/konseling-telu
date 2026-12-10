@@ -78,8 +78,23 @@ class ScreensTest extends TestCase
         config(['app.demo_login' => false]);
         $this->get('/masuk/sso?peran=mahasiswa')->assertNotFound();
         config(['app.demo_login' => true]);
-        $this->get('/masuk/sso?peran=mahasiswa')->assertRedirect('/mahasiswa');
+        $this->get('/masuk/sso?peran=mahasiswa&akun=1202220137')->assertRedirect('/mahasiswa');
         $this->assertAuthenticatedAs($this->mahasiswa());
+    }
+
+    public function test_demo_student_login_offers_two_accounts(): void
+    {
+        $this->get('/masuk/sso?peran=mahasiswa')->assertOk()->assertSee('Rizky Pratama')->assertSee('Ahmad Fauzi');
+        $this->assertGuest();
+
+        $this->get('/masuk/sso?peran=mahasiswa&akun=1202220045')->assertRedirect('/mahasiswa');
+        $this->assertAuthenticatedAs(\App\Models\User::where('nim', '1202220045')->first());
+    }
+
+    public function test_demo_student_login_rejects_accounts_outside_the_list(): void
+    {
+        $this->get('/masuk/sso?peran=mahasiswa&akun=1202220058')->assertRedirect('/masuk/gagal');
+        $this->assertGuest();
     }
 
     public function test_registration_succeeds_once_and_second_student_is_rejected(): void
