@@ -39,13 +39,35 @@ class MahasiswaController extends Controller
         $days = $upcoming->groupBy(fn ($s) => $s->mulai->toDateString())->keys()->take(5);
         $tanggal = $days->contains($request->query('tanggal')) ? $request->query('tanggal') : $days->first();
         $slots = $upcoming->filter(fn ($s) => $s->mulai->toDateString() === $tanggal)->values();
-        $dipilih = $slots->first(fn ($s) => $s->id === (int) $request->query('slot') && ! $s->registrasiAktif);
+        // Slot "dipilih" = slot yang kunci sementaranya masih milik mahasiswa ini (lihat tahan())
+        $dipilih = $slots->first(fn ($s) => ! $s->registrasiAktif && $s->ditahanOleh($request->user()->id));
 
         $berhasil = session('berhasil') ? Registrasi::with('slot.konselor.pengguna')->find(session('berhasil')) : null;
         $modal = $berhasil ? 'berhasil' : (session('diambil') ? 'diambil' : ($dipilih && $request->boolean('konfirmasi') ? 'konfirmasi' : null));
         $query = ['konselor' => $konselor?->id, 'layanan' => $layanan?->id, 'tanggal' => $tanggal];
 
         return view('mahasiswa.registrasi', compact('konselorList', 'layananList', 'konselor', 'layanan', 'days', 'tanggal', 'slots', 'dipilih', 'modal', 'berhasil', 'query'));
+    }
+
+    // Reservasi sementara: memilih slot menguncinya selama SlotJadwal::TAHAN_MENIT untuk mahasiswa ini saja
+    public function tahan(Request $request)
+    {
+        $data = $request->validate(['slot_jadwal_id' => 'required|integer']);
+        $query = $request->only('konselor', 'layanan', 'tanggal');
+
+        if (! SlotJadwal::tahan((int) $data['slot_jadwal_id'], $request->user()->id)) {
+            return redirect()->route('mahasiswa.registrasi', $query)
+                ->withErrors(['slot' => 'Slot ini sedang dipilih atau sudah diambil mahasiswa lain. Pilih slot lain.']);
+        }
+
+        return redirect()->route('mahasiswa.registrasi', $query + ['slot' => $data['slot_jadwal_id']]);
+    }
+
+    public function lepas(Request $request)
+    {
+        SlotJadwal::lepasMilik($request->user()->id);
+
+        return redirect()->route('mahasiswa.registrasi', $request->only('konselor', 'layanan', 'tanggal'));
     }
 
     // FR-04 / NFR-02: cek slot dan simpan dalam satu transaksi dengan row lock; unique index uq_slot_aktif sebagai pengaman terakhir
@@ -60,7 +82,7 @@ class MahasiswaController extends Controller
         try {
             $registrasi = DB::transaction(function () use ($data, $request) {
                 $slot = SlotJadwal::whereKey($data['slot_jadwal_id'])->lockForUpdate()->first();
-                if (! $slot->aktif || $slot->mulai->isPast() || $slot->registrasiAktif()->exists()) {
+                if (! $slot->aktif || $slot->mulai->isPast() || $slot->registrasiAktif()->exists() || $slot->ditahanOrangLain($request->user()->id)) {
                     return null;
                 }
                 // Mahasiswa tidak boleh punya dua sesi aktif yang waktunya bertabrakan (dengan konselor mana pun)
@@ -70,6 +92,7 @@ class MahasiswaController extends Controller
                     return 'bentrok';
                 }
                 $registrasi = Registrasi::create($data + ['mahasiswa_id' => $request->user()->id, 'status' => 'aktif']);
+                $slot->forceFill(['ditahan_oleh' => null, 'ditahan_sampai' => null])->save();
                 AuditLog::catat('registrasi', 'registrasi', $registrasi->id, null, 'aktif');
 
                 return $registrasi;

@@ -110,6 +110,48 @@ class ScreensTest extends TestCase
         $this->assertDatabaseHas('audit_log', ['aksi' => 'registrasi', 'pengguna_id' => $this->mahasiswa()->id]);
     }
 
+    public function test_selected_slot_is_held_until_confirm_and_other_student_is_rejected(): void
+    {
+        $slot = SlotJadwal::where('aktif', true)->where('mulai', '>', now()->addDay())->doesntHave('registrasiAktif')->first();
+        $rizky = $this->mahasiswa();
+        $other = User::where('peran', 'mahasiswa')->where('id', '!=', $rizky->id)->first();
+
+        $this->actingAs($rizky)->post('/mahasiswa/registrasi/tahan', ['slot_jadwal_id' => $slot->id])
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame($rizky->id, $slot->fresh()->ditahan_oleh);
+
+        // Mahasiswa lain tidak bisa memilih maupun langsung mendaftar slot yang sedang ditahan
+        $this->actingAs($other)->post('/mahasiswa/registrasi/tahan', ['slot_jadwal_id' => $slot->id])->assertSessionHasErrors('slot');
+        $this->actingAs($other)->post('/mahasiswa/registrasi', ['slot_jadwal_id' => $slot->id, 'jenis_layanan_id' => 1])->assertSessionHas('diambil');
+        $this->actingAs($other)->get('/mahasiswa/registrasi?konselor='.$slot->konselor_id.'&tanggal='.$slot->mulai->toDateString())->assertSee('Sedang dipilih');
+
+        $this->actingAs($rizky)->post('/mahasiswa/registrasi', ['slot_jadwal_id' => $slot->id, 'jenis_layanan_id' => 1])->assertSessionHas('berhasil');
+        $this->assertNull($slot->fresh()->ditahan_oleh);
+        $this->assertSame($rizky->id, $slot->registrasiAktif()->value('mahasiswa_id'));
+    }
+
+    public function test_hold_is_released_on_cancel_new_choice_or_expiry(): void
+    {
+        [$a, $b] = SlotJadwal::where('aktif', true)->where('mulai', '>', now()->addDay())->doesntHave('registrasiAktif')->take(2)->get();
+        $rizky = $this->mahasiswa();
+        $other = User::where('peran', 'mahasiswa')->where('id', '!=', $rizky->id)->first();
+
+        // Memilih slot lain melepas kunci slot sebelumnya
+        $this->assertTrue(SlotJadwal::tahan($a->id, $rizky->id));
+        $this->assertTrue(SlotJadwal::tahan($b->id, $rizky->id));
+        $this->assertNull($a->fresh()->ditahan_oleh);
+
+        // Batalkan pilihan
+        $this->actingAs($rizky)->post('/mahasiswa/registrasi/lepas')->assertRedirect();
+        $this->assertNull($b->fresh()->ditahan_oleh);
+
+        // Kunci kedaluwarsa setelah TAHAN_MENIT
+        $this->assertTrue(SlotJadwal::tahan($a->id, $rizky->id));
+        $this->assertFalse(SlotJadwal::tahan($a->id, $other->id));
+        Carbon::setTestNow(now()->addMinutes(SlotJadwal::TAHAN_MENIT)->addSecond());
+        $this->assertTrue(SlotJadwal::tahan($a->id, $other->id));
+    }
+
     public function test_student_cannot_book_two_sessions_at_the_same_time(): void
     {
         $rizky = $this->mahasiswa();

@@ -39,15 +39,21 @@
                             :href="route('mahasiswa.registrasi', [...$query, 'tanggal' => $day])" />
                     @endforeach
                 </div>
-                <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                    @foreach ($slots as $slot)
-                        <x-time-slot :time="$slot->mulai->format('H.i')" :href="route('mahasiswa.registrasi', [...$query, 'slot' => $slot->id])"
-                            :status="$slot->registrasiAktif ? 'terisi' : ($dipilih?->id === $slot->id ? 'dipilih' : 'tersedia')" />
+                {{-- Memilih slot = POST tahan: slot dikunci sementara untuk Anda agar tidak diambil mahasiswa lain --}}
+                <form method="post" action="{{ route('mahasiswa.tahan') }}" data-keep-scroll class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    @csrf
+                    @foreach ($query as $key => $value)
+                        <input type="hidden" name="{{ $key }}" value="{{ $value }}">
                     @endforeach
-                </div>
+                    @foreach ($slots as $slot)
+                        <x-time-slot :time="$slot->mulai->format('H.i')" :value="$slot->id"
+                            :status="$slot->registrasiAktif ? 'terisi' : ($dipilih?->id === $slot->id ? 'dipilih' : ($slot->ditahanOrangLain(auth()->id()) ? 'ditahan' : 'tersedia'))" />
+                    @endforeach
+                </form>
                 <ul class="flex flex-wrap gap-x-5 gap-y-2 text-xs text-text-secondary">
                     <li class="flex items-center gap-2"><span class="h-3 w-5 rounded-full bg-surface ring-1 ring-inset ring-border-strong"></span>Tersedia</li>
                     <li class="flex items-center gap-2"><span class="h-3 w-5 rounded-full bg-primary"></span>Dipilih</li>
+                    <li class="flex items-center gap-2"><span class="h-3 w-5 rounded-full bg-warning-subtle ring-1 ring-inset ring-warning/30"></span>Sedang dipilih mahasiswa lain</li>
                     <li class="flex items-center gap-2"><span class="hatch h-3 w-5 rounded-full ring-1 ring-inset ring-border"></span>Terisi (tidak dapat dipilih)</li>
                 </ul>
             @endif
@@ -67,8 +73,21 @@
             @else
                 <p class="py-2 text-[13px] text-text-secondary">Pilih slot waktu untuk melihat ringkasan.</p>
             @endif
-            <x-note tone="info" icon="lock" class="my-3">Jadwal dikunci saat Anda menekan konfirmasi. Jika slot sudah diambil mahasiswa lain, Anda diminta memilih slot lain.</x-note>
+            @if ($dipilih)
+                <x-note tone="info" icon="lock" class="my-3">Slot ini dikunci untuk Anda sampai pukul {{ $dipilih->ditahan_sampai->format('H.i') }} WIB. Konfirmasi sebelum waktu itu, atau batalkan pilihan agar slot terbuka kembali untuk mahasiswa lain.</x-note>
+            @else
+                <x-note tone="info" icon="lock" class="my-3">Saat Anda memilih slot, slot itu dikunci untuk Anda selama {{ \App\Models\SlotJadwal::TAHAN_MENIT }} menit sampai Anda konfirmasi atau membatalkan pilihan.</x-note>
+            @endif
             <x-button :href="$dipilih ? route('mahasiswa.registrasi', [...$query, 'slot' => $dipilih->id, 'konfirmasi' => 1]) : null" :disabled="! $dipilih" class="w-full">Konfirmasi registrasi</x-button>
+            @if ($dipilih)
+                <form method="post" action="{{ route('mahasiswa.lepas') }}" data-keep-scroll class="mt-3">
+                    @csrf
+                    @foreach ($query as $key => $value)
+                        <input type="hidden" name="{{ $key }}" value="{{ $value }}">
+                    @endforeach
+                    <x-button type="submit" variant="ghost" class="w-full">Batalkan pilihan</x-button>
+                </form>
+            @endif
             <p class="mt-2 text-center text-xs text-text-secondary">Pembatalan dapat dilakukan paling lambat 12 jam sebelum sesi dimulai.</p>
         </x-card>
     </div>

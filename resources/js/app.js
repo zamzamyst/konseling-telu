@@ -64,6 +64,10 @@ document.addEventListener('click', (e) => {
 document.addEventListener('change', (e) => {
     if (e.target.form?.method.toLowerCase() === 'get') saveScroll();
 });
+// Form POST yang kembali ke halaman ini (pilih/lepas slot) menandai diri dengan data-keep-scroll
+document.addEventListener('submit', (e) => {
+    if (e.target.matches('[data-keep-scroll]')) saveScroll();
+});
 
 // Pesan sukses menghilang sendiri setelah beberapa detik
 document.querySelectorAll('[data-autohide]').forEach((el) => {
