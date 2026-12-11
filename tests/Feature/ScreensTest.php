@@ -137,19 +137,22 @@ class ScreensTest extends TestCase
         $this->actingAs($pemilik)->get("/mahasiswa/hasil/{$setuju->id}/pdf")->assertOk()->assertHeader('content-type', 'application/pdf');
     }
 
-    public function test_demo_reset_leaves_three_finished_sessions_and_five_counselors(): void
+    public function test_demo_reset_leaves_seven_finished_sessions_and_five_counselors(): void
     {
         $sabtu = SlotJadwal::create(['konselor_id' => 1, 'mulai' => '2026-12-12 09:00', 'selesai' => '2026-12-12 10:00']);
         Registrasi::create(['slot_jadwal_id' => $sabtu->id, 'mahasiswa_id' => $this->mahasiswa()->id, 'jenis_layanan_id' => 1]);
         Carbon::setTestNow('2026-12-11 09:00:00');
         $this->seed(\Database\Seeders\DemoAwalSeeder::class);
 
-        $this->assertSame(3, Registrasi::count());
-        $this->assertSame(3, LaporanKonseling::berstatus('Disetujui')->count());
-        $this->assertSame(3, LaporanKonseling::count());
+        $this->assertSame(7, Registrasi::count());
+        $this->assertSame(7, LaporanKonseling::berstatus('Disetujui')->count());
+        $this->assertSame(7, LaporanKonseling::count());
         $mahasiswa = Registrasi::with('mahasiswa', 'slot')->get();
-        $this->assertCount(3, $mahasiswa->pluck('mahasiswa_id')->unique());
-        $this->assertEmpty(array_intersect($mahasiswa->pluck('mahasiswa.nim')->all(), ['1202220137', '1202220045']), 'bukan akun demo login');
+        // 3 mahasiswa lain masing-masing 1 sesi, akun demo Rizky dan Ahmad masing-masing 2
+        $this->assertSame(['1202220045' => 2, '1202220058' => 1, '1202220137' => 2, '1202220172' => 1, '1202220211' => 1],
+            $mahasiswa->countBy('mahasiswa.nim')->sortKeys()->all());
+        // Tidak ada slot dipakai dua kali, dan akun demo tidak punya dua sesi di jam yang sama
+        $this->assertCount(7, $mahasiswa->pluck('slot_jadwal_id')->unique());
         $mahasiswa->each(fn ($r) => $this->assertTrue($r->slot->mulai->between(now()->subWeek(), now()), 'dalam seminggu terakhir'));
         $this->assertSame(5, \App\Models\Konselor::count());
         $this->assertFalse(SlotJadwal::whereDate('mulai', '2026-12-12')->exists());

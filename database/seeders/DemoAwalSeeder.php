@@ -10,7 +10,8 @@ use Illuminate\Support\Facades\DB;
  * Mengosongkan data konseling agar aplikasi tampak baru, lalu menyisakan 3 sesi contoh yang sudah tuntas.
  * MENGHAPUS PERMANEN: semua registrasi, laporan, dan audit log; slot 12 Des 2026; master data lama (jenis layanan, kategori keluhan).
  * Yang tetap: pengguna, 5 konselor DummySeeder::KONSELOR (konselor lain dihapus), slot jadwal lain.
- * Hasil: 3 mahasiswa berbeda (bukan akun demo login) dengan sesi dalam seminggu terakhir yang laporannya sudah disetujui.
+ * Hasil: 3 mahasiswa berbeda (bukan akun demo login) + 2 sesi untuk tiap akun demo (Rizky, Ahmad),
+ * semuanya dalam seminggu terakhir dan laporannya sudah disetujui.
  * Jalankan: php artisan db:seed --class=DemoAwalSeeder
  */
 class DemoAwalSeeder extends Seeder
@@ -29,6 +30,24 @@ class DemoAwalSeeder extends Seeder
             'Mahasiswa mengalami konflik dengan orang tua terkait pilihan peminatan dan merasa kurang didukung.',
             'Mahasiswa terbuka bercerita, sempat menangis, dan berharap bisa berbicara dengan orang tua tanpa bertengkar.',
             'Menyusun poin pembicaraan untuk orang tua, latihan komunikasi asertif, dan sesi lanjutan bila diperlukan.'],
+        // Akun demo login: Rizky Pratama
+        ['rahmi.dahnan', '1202220137', '2026-12-08 09:00', 'Luring', 'Permasalahan dengan Orang Tua', 'Rendah',
+            'Mahasiswa merasa orang tua terlalu sering menanyakan nilai dan rencana lulus sehingga ia enggan pulang ke rumah.',
+            'Mahasiswa bercerita dengan tenang dan menyadari orang tuanya cemas, bukan sekadar menuntut.',
+            'Membuat jadwal kabar rutin ke orang tua, menyampaikan rencana studi secara tertulis, dan evaluasi pada sesi berikutnya.'],
+        ['magdalena.hanoum', '1202220137', '2026-12-09 11:00', 'Daring', 'Adaptasi Akademik-Sosial', 'Rendah',
+            'Mahasiswa kesulitan menyesuaikan diri dengan kelompok proyek baru dan merasa jarang dilibatkan dalam diskusi.',
+            'Mahasiswa aktif menjawab dan sudah mencoba menyapa anggota kelompok, tetapi ragu menyampaikan pendapat.',
+            'Latihan menyampaikan pendapat singkat di rapat kelompok dan mencatat situasi yang membuat canggung untuk dibahas.'],
+        // Akun demo login: Ahmad Fauzi
+        ['gelius.anto', '1202220045', '2026-12-07 13:00', 'Luring', 'Permasalahan Belajar', 'Sedang',
+            'Mahasiswa sulit memahami materi kalkulus dan nilai kuis terus turun meski sudah belajar berjam-jam.',
+            'Cara belajar mahasiswa masih membaca ulang catatan tanpa latihan soal; motivasi masih baik.',
+            'Belajar aktif dengan latihan soal bertahap, bergabung kelompok belajar, dan konsultasi ke asisten dosen.'],
+        ['nurul.astria', '1202220045', '2026-12-09 13:00', 'Daring', 'Masalah Mood dan Emosi', 'Sedang',
+            'Mahasiswa merasa mudah sedih dan kehilangan semangat sejak dua minggu terakhir tanpa tahu penyebabnya.',
+            'Mahasiswa tampak lelah, kontak mata cukup, dan menyangkal pikiran menyakiti diri. Pola tidur terganggu.',
+            'Mencatat suasana hati harian, menjaga jam tidur, aktivitas fisik ringan, dan sesi lanjutan satu minggu lagi.'],
     ];
 
     public function run(): void
@@ -101,6 +120,6 @@ class DemoAwalSeeder extends Seeder
             }
         });
 
-        $this->command?->info('Data demo awal siap: 3 sesi tuntas, '.DB::table('konselor')->count().' konselor.');
+        $this->command?->info('Data demo awal siap: '.count(self::SESI).' sesi tuntas, '.DB::table('konselor')->count().' konselor.');
     }
 }
