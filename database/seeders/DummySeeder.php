@@ -18,11 +18,11 @@ class DummySeeder extends Seeder
 
     // [nama, user email, spesialisasi => tema teks keluhan di SOAP]. Spesialisasi = kategori keluhan (MasterDataSeeder)
     public const KONSELOR = [
-        ['Dewi Anggraini, M.Psi.', 'dewi.anggraini', ['Masalah Mood dan Emosi' => 'Emosional', 'Stres & Kecemasan' => 'Emosional', 'Hubungan Interpersonal & Keluarga' => 'Keluarga', 'Pengembangan Diri' => 'Karier']],
-        ['Bayu Saputra, M.Psi.', 'bayu.saputra', ['Permasalahan Belajar' => 'Akademik', 'Prokrastinasi' => 'Akademik', 'Gangguan Kepribadian' => 'Emosional', 'Pengembangan Karier' => 'Karier']],
-        ['Laras Wulandari, M.Psi.', 'laras.wulandari', ['Permasalahan dengan Orang Tua' => 'Keluarga', 'GPPH/ADHD' => 'Akademik', 'Komunikasi Pranikah & Relasi Pasangan' => 'Relasi Sosial']],
-        ['Hendra Gunawan, M.Psi.', 'hendra.gunawan', ['Adaptasi Akademik-Sosial' => 'Relasi Sosial', 'Gangguan Kecemasan' => 'Emosional', 'Trauma Healing' => 'Emosional', 'Kekerasan Seksual' => 'Emosional']],
-        ['Maya Kusuma, M.Psi.', 'maya.kusuma', ['Akademik & Pengembangan Karier' => 'Akademik', 'Terapi Emosi (Kecemasan, Trauma, Depresi)' => 'Emosional', 'Masalah Keluarga' => 'Keluarga', 'Penyesuaian Diri' => 'Relasi Sosial']],
+        ['Nurul Astria Putri, M.Psi., Psikolog', 'nurul.astria', ['Masalah Mood dan Emosi' => 'Emosional', 'Stres & Kecemasan' => 'Emosional', 'Hubungan Interpersonal & Keluarga' => 'Keluarga', 'Pengembangan Diri' => 'Karier']],
+        ['Gelius Anto Judho, S.Psi., Psikolog', 'gelius.anto', ['Permasalahan Belajar' => 'Akademik', 'Prokrastinasi' => 'Akademik', 'Gangguan Kepribadian' => 'Emosional', 'Pengembangan Karier' => 'Karier']],
+        ['Rahmi Dahnan, S.Psi., M.Pd., Psikolog', 'rahmi.dahnan', ['Permasalahan dengan Orang Tua' => 'Keluarga', 'GPPH/ADHD' => 'Akademik', 'Komunikasi Pranikah & Relasi Pasangan' => 'Relasi Sosial']],
+        ['Magdalena Hanoum, M.Psi., Psikolog', 'magdalena.hanoum', ['Adaptasi Akademik-Sosial' => 'Relasi Sosial', 'Gangguan Kecemasan' => 'Emosional', 'Trauma Healing' => 'Emosional', 'Kekerasan Seksual' => 'Emosional']],
+        ['Nina Ratna Maulina, M.Psi., Psikolog', 'nina.ratna', ['Akademik & Pengembangan Karier' => 'Akademik', 'Terapi Emosi (Kecemasan, Trauma, Depresi)' => 'Emosional', 'Masalah Keluarga' => 'Keluarga', 'Penyesuaian Diri' => 'Relasi Sosial']],
     ];
 
     private const MAHASISWA = [

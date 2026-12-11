@@ -17,15 +17,15 @@ class DemoAwalSeeder extends Seeder
 {
     // [email konselor, NIM mahasiswa, mulai sesi, jenis layanan, kategori, urgensi, keluhan, observasi, rencana]
     public const SESI = [
-        ['dewi.anggraini', '1202220058', '2026-12-07 09:00', 'Luring', 'Stres & Kecemasan', 'Sedang',
+        ['nurul.astria', '1202220058', '2026-12-07 09:00', 'Luring', 'Stres & Kecemasan', 'Sedang',
             'Mahasiswa merasa cemas dan sulit tidur menjelang ujian akhir semester; jantung berdebar setiap kali harus presentasi.',
             'Mahasiswa tampak tegang di awal sesi, lebih tenang setelah latihan pernapasan. Tidak ada tanda risiko menyakiti diri.',
             'Latihan relaksasi napas setiap malam, membuat jadwal belajar bertahap, dan sesi lanjutan dua minggu lagi.'],
-        ['bayu.saputra', '1202220211', '2026-12-08 11:00', 'Daring', 'Prokrastinasi', 'Rendah',
+        ['gelius.anto', '1202220211', '2026-12-08 11:00', 'Daring', 'Prokrastinasi', 'Rendah',
             'Mahasiswa sering menunda pengerjaan tugas besar sampai mendekati tenggat dan merasa bersalah setelahnya.',
             'Mahasiswa kooperatif dan mampu mengenali pemicu penundaan, terutama tugas yang terasa terlalu besar.',
             'Memecah tugas menjadi target harian, memakai teknik pomodoro, dan melapor kemajuan pada sesi berikutnya.'],
-        ['maya.kusuma', '1202220172', '2026-12-09 13:00', 'Luring', 'Masalah Keluarga', 'Sedang',
+        ['nina.ratna', '1202220172', '2026-12-09 13:00', 'Luring', 'Masalah Keluarga', 'Sedang',
             'Mahasiswa mengalami konflik dengan orang tua terkait pilihan peminatan dan merasa kurang didukung.',
             'Mahasiswa terbuka bercerita, sempat menangis, dan berharap bisa berbicara dengan orang tua tanpa bertengkar.',
             'Menyusun poin pembicaraan untuk orang tua, latihan komunikasi asertif, dan sesi lanjutan bila diperlukan.'],

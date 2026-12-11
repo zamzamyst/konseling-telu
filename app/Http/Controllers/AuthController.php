@@ -14,7 +14,7 @@ class AuthController extends Controller
     // Akun yang boleh dipakai login demo, per peran: kolom pengenal => daftar nilai (dari DummySeeder)
     private const DEMO = [
         'mahasiswa' => ['nim', ['1202220137', '1202220045']],
-        'konselor' => ['email', ['dewi.anggraini@telkomuniversity.ac.id', 'bayu.saputra@telkomuniversity.ac.id', 'laras.wulandari@telkomuniversity.ac.id', 'hendra.gunawan@telkomuniversity.ac.id', 'maya.kusuma@telkomuniversity.ac.id']],
+        'konselor' => ['email', ['nurul.astria@telkomuniversity.ac.id', 'gelius.anto@telkomuniversity.ac.id', 'rahmi.dahnan@telkomuniversity.ac.id', 'magdalena.hanoum@telkomuniversity.ac.id', 'nina.ratna@telkomuniversity.ac.id']],
         'admin' => ['email', ['admin.konseling@telkomuniversity.ac.id', 'rudi.hartono@telkomuniversity.ac.id']],
     ];
 

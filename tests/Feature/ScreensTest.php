@@ -24,7 +24,7 @@ class ScreensTest extends TestCase
     }
 
     private function mahasiswa(): User { return User::where('nim', '1202220137')->first(); }
-    private function konselor(): User { return User::where('email', 'dewi.anggraini@telkomuniversity.ac.id')->first(); }
+    private function konselor(): User { return User::where('email', 'nurul.astria@telkomuniversity.ac.id')->first(); }
     private function admin(): User { return User::where('email', 'admin.konseling@telkomuniversity.ac.id')->first(); }
 
     public function test_every_screen_renders_for_its_role(): void
@@ -41,7 +41,7 @@ class ScreensTest extends TestCase
         $dewi = $this->konselor();
         $laporan = LaporanKonseling::whereHas('registrasi.slot', fn ($q) => $q->where('konselor_id', $dewi->konselor->id))->first();
         foreach (['/konselor', '/konselor/riwayat', "/konselor/laporan/{$laporan->registrasi_id}/lihat"] as $url) {
-            $this->actingAs($dewi)->get($url)->assertOk()->assertSee('Dewi Anggraini');
+            $this->actingAs($dewi)->get($url)->assertOk()->assertSee('Nurul Astria Putri');
         }
 
         $diajukan = LaporanKonseling::berstatus('Diajukan')->first();
@@ -178,7 +178,7 @@ class ScreensTest extends TestCase
     {
         $this->get('/admin/masuk')->assertOk()->assertDontSee('name="password"', false);
         $this->get('/masuk/sso?peran=admin')->assertOk()->assertSee('Siti Rahmawati')->assertSee('Rudi Hartono');
-        $this->get('/masuk/sso?peran=admin&akun=dewi.anggraini@telkomuniversity.ac.id')->assertRedirect('/masuk/gagal');
+        $this->get('/masuk/sso?peran=admin&akun=nurul.astria@telkomuniversity.ac.id')->assertRedirect('/masuk/gagal');
         $this->assertGuest();
         $this->get('/masuk/sso?peran=admin&akun=admin.konseling@telkomuniversity.ac.id')->assertRedirect('/admin/dashboard');
         $this->assertAuthenticatedAs($this->admin());
@@ -188,11 +188,11 @@ class ScreensTest extends TestCase
     public function test_dev_sso_logs_in_demo_accounts(): void
     {
         // Konselor memilih dari 5 akun demo dulu; akun di luar daftar ditolak
-        $this->get('/masuk/sso?peran=konselor')->assertOk()->assertSee('Dewi Anggraini')->assertSee('Bayu Saputra')->assertSee('Laras Wulandari')->assertSee('Hendra Gunawan')->assertSee('Maya Kusuma');
+        $this->get('/masuk/sso?peran=konselor')->assertOk()->assertSee('Nurul Astria Putri')->assertSee('Gelius Anto Judho')->assertSee('Rahmi Dahnan')->assertSee('Magdalena Hanoum')->assertSee('Nina Ratna Maulina');
         $this->assertGuest();
         $this->get('/masuk/sso?peran=konselor&akun=admin.konseling@telkomuniversity.ac.id')->assertRedirect('/masuk/gagal');
         $this->assertGuest();
-        $this->get('/masuk/sso?peran=konselor&akun=dewi.anggraini@telkomuniversity.ac.id')->assertRedirect('/konselor');
+        $this->get('/masuk/sso?peran=konselor&akun=nurul.astria@telkomuniversity.ac.id')->assertRedirect('/konselor');
         $this->assertAuthenticatedAs($this->konselor());
     }
 
