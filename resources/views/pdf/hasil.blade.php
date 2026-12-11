@@ -47,7 +47,7 @@
             <td><small>Nama mahasiswa</small><b>{{ $r['mahasiswa'] }}</b></td>
             <td><small>NIM</small><b>{{ $r['nim'] }}</b></td>
             <td><small>Waktu sesi</small><b>{{ $r['waktu_sesi'] }}</b></td>
-            <td><small>Lokasi</small><b>{{ $laporan->registrasi->slot->lokasi }}</b></td>
+            <td><small>Lokasi</small><b>{{ $laporan->registrasi->lokasi() }}</b></td>
         </tr>
         <tr>
             <td><small>Konselor</small><b>{{ $r['konselor'] }}</b></td>

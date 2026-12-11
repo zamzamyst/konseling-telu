@@ -86,23 +86,43 @@
         </div>
     </aside>
 
-    {{-- Lebih dari 6 menu (admin): bilah bawah digeser mendatar agar label tidak terpotong --}}
-    @php $geser = count($menus[$role]) > 6; @endphp
+    {{-- Menu bergrup (Pengaturan) jadi satu tombol berisi popup di bilah bawah; lebih dari 6 tombol: bilah digeser mendatar --}}
+    @php
+        $bawah = collect($menus[$role])->groupBy(fn ($m) => $m[4] ?? '', true);
+        $tombol = $bawah->get('', collect())->count() + $bawah->except('')->count();
+        $geser = $tombol > 6;
+        $kelasTab = fn (bool $aktif) => \Illuminate\Support\Arr::toCssClasses([
+            'flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 text-[11px] leading-tight tracking-tight transition-colors active:bg-primary-subtle',
+            $geser ? 'min-w-[4.5rem] shrink-0' : 'min-w-0',
+            'font-semibold text-primary' => $aktif,
+            'text-text-secondary' => ! $aktif,
+        ]);
+        $kelasIkon = fn (bool $aktif) => \Illuminate\Support\Arr::toCssClasses(['flex h-7 w-full max-w-12 items-center justify-center rounded-full', 'bg-primary text-text-on-primary shadow-primary' => $aktif]);
+    @endphp
     <nav aria-label="Menu utama" @if ($geser) data-nav-scroll @endif @class([
         'glass-strong fixed inset-x-0 bottom-0 z-40 flex gap-1 rounded-t-lg px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] lg:hidden',
         'justify-around' => ! $geser,
         'overflow-x-auto overscroll-x-contain [scrollbar-width:none] sm:justify-around' => $geser,
     ])>
-        @foreach ($menus[$role] as $key => [$label, $icon, $routeName, $short])
-            <a href="{{ route($routeName) }}" @if ($key === $active) aria-current="page" @endif @class([
-                'flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-[11px] leading-tight transition-colors active:bg-primary-subtle',
-                $geser ? 'min-w-[4.5rem] shrink-0' : 'min-w-0',
-                'font-semibold text-primary' => $key === $active,
-                'text-text-secondary' => $key !== $active,
-            ])>
-                <span @class(['flex h-7 w-full max-w-12 items-center justify-center rounded-full', 'bg-primary text-text-on-primary shadow-primary' => $key === $active])><x-icon :name="$icon" class="size-[18px]" /></span>
+        @foreach ($bawah->get('', collect()) as $key => [$label, $icon, $routeName, $short])
+            <a href="{{ route($routeName) }}" @if ($key === $active) aria-current="page" @endif class="{{ $kelasTab($key === $active) }}">
+                <span class="{{ $kelasIkon($key === $active) }}"><x-icon :name="$icon" class="size-[18px]" /></span>
                 <span class="max-w-full truncate">{{ $short }}</span>
             </a>
+        @endforeach
+        @foreach ($bawah->except('') as $grup => $items)
+            @php $aktifGrup = $items->has($active); @endphp
+            <details data-popover class="group/pop relative flex flex-1">
+                <summary class="{{ $kelasTab($aktifGrup) }} cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+                    <span class="{{ $kelasIkon($aktifGrup) }}"><x-icon name="settings" class="size-[18px]" /></span>
+                    <span class="max-w-full truncate">{{ $grup }}</span>
+                </summary>
+                <div class="glass-strong absolute right-0 bottom-[calc(100%+0.75rem)] flex w-52 flex-col gap-1 rounded-lg p-2 shadow-float">
+                    @foreach ($items as $key => [$label, $icon, $routeName])
+                        <x-nav-item :href="route($routeName)" :icon="$icon" :active="$key === $active">{{ $label }}</x-nav-item>
+                    @endforeach
+                </div>
+            </details>
         @endforeach
     </nav>
 

@@ -12,7 +12,7 @@
             @foreach ($daftar as $k)
                 <tr>
                     <td><x-person :name="$k->pengguna->nama" :meta="$k->pengguna->email" /></td>
-                    <td>{{ $k->spesialisasi ?: '—' }}</td>
+                    <td>{{ $k->kategoriKeluhan->pluck('nama')->join(', ') ?: '—' }}</td>
                     <td>{{ $k->slot_aktif }}</td>
                     <td><x-badge :tone="$k->aktif ? 'success' : 'neutral'">{{ $k->aktif ? 'Aktif' : 'Nonaktif' }}</x-badge></td>
                     <td class="text-right text-[13px] font-semibold">
@@ -37,7 +37,19 @@
                 <x-field label="Email kampus" name="email" type="email" required placeholder="nama@telkomuniversity.ac.id"
                     :value="old('email', $edit?->pengguna->email)" hint="Harus email pegawai Telkom University." />
                 <x-field label="Nama lengkap" name="nama" required placeholder="Nama dan gelar" :value="old('nama', $edit?->pengguna->nama)" />
-                <x-field label="Spesialisasi" name="spesialisasi" placeholder="Contoh: Pribadi, Emosional" :value="old('spesialisasi', $edit?->spesialisasi)" />
+                @php $dipilih = collect(old('spesialisasi', $edit?->kategoriKeluhan->pluck('id')->all() ?? []))->map(fn ($id) => (int) $id); @endphp
+                <fieldset class="flex min-w-0 flex-col gap-2">
+                    <legend class="mb-2 text-[13px] font-semibold leading-4">Spesialisasi</legend>
+                    <p class="-mt-1 text-xs text-text-secondary">Kategori keluhan yang ditangani. Saat mengisi laporan, konselor memilih salah satunya.</p>
+                    <div class="flex max-h-64 flex-col gap-1 overflow-y-auto rounded-lg bg-surface/70 p-2 ring-1 ring-inset ring-border">
+                        @foreach ($kategoriList->sortBy(fn ($nama, $id) => ! $dipilih->contains($id)) as $id => $nama)
+                            <label class="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2 text-sm hover:bg-surface">
+                                <input type="checkbox" name="spesialisasi[]" value="{{ $id }}" @checked($dipilih->contains($id)) class="size-[18px] shrink-0 accent-primary">{{ $nama }}
+                            </label>
+                        @endforeach
+                    </div>
+                    @error('spesialisasi.*')<p class="text-xs text-danger">{{ $message }}</p>@enderror
+                </fieldset>
                 <x-note tone="info" icon="lock">Konselor masuk lewat SSO Microsoft dengan email ini. Tidak perlu membuat kata sandi.</x-note>
                 <div class="grid grid-cols-2 gap-3">
                     <x-button variant="ghost" :href="route('admin.konselor')">Batal</x-button>

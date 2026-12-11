@@ -3,8 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
-use App\Models\JenisLayanan;
-use App\Models\KategoriKeluhan;
 use App\Models\LaporanKonseling;
 use App\Models\Registrasi;
 use App\Models\StatusLaporan;
@@ -36,8 +34,7 @@ class KonselorController extends Controller
 
         return view('konselor.laporan', [
             'registrasi' => $registrasi, 'laporan' => $laporan,
-            'layanan' => JenisLayanan::where('aktif', true)->pluck('nama', 'id')->all(),
-            'kategori' => KategoriKeluhan::where('aktif', true)->pluck('nama', 'id')->all(),
+            'kategori' => $this->kategoriSaya($request)->pluck('nama', 'id')->all(),
             'urgensi' => TingkatUrgensi::where('aktif', true)->pluck('nama', 'id')->all(),
         ]);
     }
@@ -52,8 +49,8 @@ class KonselorController extends Controller
         $aktif = fn ($table) => Rule::exists($table, 'id')->where('aktif', true);
         $data = $request->validate([
             'tanggal_laporan' => ['required', 'date', 'after_or_equal:'.$registrasi->slot->mulai->toDateString(), 'before_or_equal:today'],
-            'jenis_layanan_id' => ['required', $aktif('jenis_layanan')],
-            'kategori_keluhan_id' => ['required', $aktif('kategori_keluhan')],
+            // Kategori keluhan hanya dari spesialisasi konselor; jenis layanan ikut pilihan mahasiswa saat registrasi
+            'kategori_keluhan_id' => ['required', Rule::in($this->kategoriSaya($request)->pluck('id')->all())],
             'tingkat_urgensi_id' => ['required', $aktif('tingkat_urgensi')],
             'keluhan_utama' => 'required|string|max:1000',
             'hasil_observasi' => 'nullable|string|max:1000',
@@ -66,7 +63,7 @@ class KonselorController extends Controller
 
         DB::transaction(function () use ($registrasi, $laporan, $data, $sebelum, $sesudah) {
             $laporan ??= new LaporanKonseling(['registrasi_id' => $registrasi->id]);
-            $laporan->fill($data + ['status_laporan_id' => StatusLaporan::where('nama', $sesudah)->value('id')])->save();
+            $laporan->fill($data + ['jenis_layanan_id' => $registrasi->jenis_layanan_id, 'status_laporan_id' => StatusLaporan::where('nama', $sesudah)->value('id')])->save();
             if (! $sebelum) {
                 AuditLog::catat('buat_draf', 'laporan_konseling', $laporan->id, null, 'Draf');
             }
@@ -97,6 +94,11 @@ class KonselorController extends Controller
         $revisi = $semua->first(fn ($l) => $l->status() === 'Revisi');
 
         return view('konselor.riwayat', compact('semua', 'daftar', 'tab', 'revisi'));
+    }
+
+    private function kategoriSaya(Request $request)
+    {
+        return $request->user()->konselor->kategoriKeluhan()->where('aktif', true)->get();
     }
 
     private function sesiSaya(Request $request)

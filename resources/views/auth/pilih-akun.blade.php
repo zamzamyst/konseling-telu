@@ -14,7 +14,7 @@
                     <x-avatar :initials="$user->inisial()" class="size-11 group-has-checked:bg-primary group-has-checked:text-text-on-primary" />
                     <span class="flex min-w-0 flex-1 flex-col gap-1">
                         <span class="truncate text-[15px] font-semibold group-has-checked:text-primary">{{ $user->nama }}</span>
-                        <span class="truncate text-xs text-text-secondary">{{ $kolom === 'nim' ? 'NIM '.$user->nim : $user->konselor?->spesialisasi }}</span>
+                        <span class="truncate text-xs text-text-secondary">{{ match ($peran) { 'mahasiswa' => 'NIM '.$user->nim, 'konselor' => $user->konselor?->kategoriKeluhan->pluck('nama')->join(', '), default => $user->email } }}</span>
                     </span>
                     <input type="radio" name="akun" value="{{ $user->$kolom }}" @checked($i === 0) required class="size-[18px] shrink-0 accent-primary">
                 </label>
@@ -23,6 +23,6 @@
 
         <x-button type="submit" arrow class="w-full">Masuk sebagai akun ini</x-button>
 
-        <a href="{{ route('masuk') }}" class="self-stretch border-t border-border pt-5 pb-3 text-[13px] font-semibold text-text-secondary hover:text-primary">&larr; Kembali ke halaman masuk</a>
+        <a href="{{ route($peran === 'admin' ? 'admin.masuk' : 'masuk') }}" class="self-stretch border-t border-border pt-5 pb-3 text-[13px] font-semibold text-text-secondary hover:text-primary">&larr; Kembali ke halaman masuk</a>
     </form>
 </x-layouts.auth>

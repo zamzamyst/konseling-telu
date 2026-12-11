@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -64,6 +65,16 @@ class LaporanKonseling extends Model
     }
 
     // Data yang dipakai komponen tampilan (x-report-fields, PDF)
+    // Unduhan PDF hasil konseling (FR-08); dipakai mahasiswa pemilik dan admin, dicatat di audit log
+    public function unduhPdf()
+    {
+        AuditLog::catat('unduh_pdf', 'laporan_konseling', $this->id);
+
+        return Pdf::loadView('pdf.hasil', ['laporan' => $this, 'r' => $this->untukTampilan()])
+            ->setPaper('a4')
+            ->download('hasil-konseling-'.$this->registrasi->mahasiswa->nim.'-'.$this->id.'.pdf');
+    }
+
     public function untukTampilan(): array
     {
         $r = $this->registrasi;

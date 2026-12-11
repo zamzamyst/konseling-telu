@@ -29,7 +29,7 @@
                     </div>
                     <div class="flex flex-col pb-1 sm:border-l sm:border-white/20 sm:pl-8">
                         <b class="text-2xl font-bold tracking-tight tabular-nums">{{ $mulai->format('H.i') }}–{{ $sesi->slot->selesai->format('H.i') }} WIB</b>
-                        <small class="text-sm text-text-on-primary/75">{{ $sesi->slot->lokasi }}</small>
+                        <small class="text-sm text-text-on-primary/75">{{ $sesi->lokasi() }}</small>
                     </div>
                 </div>
 

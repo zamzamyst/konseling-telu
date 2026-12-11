@@ -36,8 +36,13 @@
             <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <x-field label="Tanggal laporan" name="tanggal_laporan" type="date" required :min="$slot->mulai->toDateString()" :max="now()->toDateString()"
                     :value="old('tanggal_laporan', $laporan?->tanggal_laporan?->toDateString() ?? now()->toDateString())" />
-                <x-field type="select" label="Jenis layanan" name="jenis_layanan_id" required :options="$layanan" :value="$v('jenis_layanan_id', $registrasi->jenis_layanan_id)" />
-                <x-field type="select" label="Kategori keluhan" name="kategori_keluhan_id" required :options="$kategori" :value="$v('kategori_keluhan_id')" placeholder="Pilih kategori" />
+                {{-- Jenis layanan sudah dipilih mahasiswa saat registrasi; kategori dipilih dari spesialisasi konselor --}}
+                <div class="flex flex-col gap-2">
+                    <span class="text-[13px] font-semibold leading-4">Jenis layanan</span>
+                    <span class="flex h-11 items-center rounded-full bg-surface-muted px-4 text-sm">{{ $registrasi->jenisLayanan->nama }}</span>
+                </div>
+                <x-field type="select" label="Kategori keluhan" name="kategori_keluhan_id" required :options="$kategori"
+                    :value="$v('kategori_keluhan_id', count($kategori) === 1 ? array_key_first($kategori) : null)" placeholder="Pilih spesialisasi Anda" />
                 <fieldset class="flex flex-col gap-2">
                     <legend class="mb-2 text-[13px] font-semibold leading-4">Tingkat urgensi<span class="ml-1 text-primary" aria-hidden="true">*</span></legend>
                     <div class="grid grid-cols-3 gap-1 rounded-full bg-surface/85 p-1 ring-1 ring-inset ring-border-strong">

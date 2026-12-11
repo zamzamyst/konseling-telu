@@ -63,6 +63,14 @@ class AdminController extends Controller
         return view('admin.tinjau', ['laporan' => $laporan, 'r' => $laporan->untukTampilan(), 'riwayat' => $riwayat]);
     }
 
+    // Admin boleh mengunduh PDF laporan yang sudah disetujui
+    public function pdf(LaporanKonseling $laporan)
+    {
+        abort_unless($laporan->status() === 'Disetujui', 404);
+
+        return $laporan->unduhPdf();
+    }
+
     // FR-07: setujui (PDF tersedia untuk mahasiswa, FR-08) atau kembalikan dengan catatan revisi
     public function keputusan(Request $request, LaporanKonseling $laporan)
     {
@@ -135,10 +143,12 @@ class AdminController extends Controller
 
     public function konselor(Request $request)
     {
-        $daftar = Konselor::with('pengguna')->withCount(['slot as slot_aktif' => fn ($q) => $q->where('aktif', true)->where('mulai', '>', now())])->orderBy('id')->get();
+        $daftar = Konselor::with('pengguna', 'kategoriKeluhan')->withCount(['slot as slot_aktif' => fn ($q) => $q->where('aktif', true)->where('mulai', '>', now())])->orderBy('id')->get();
         $edit = $request->query('edit') ? $daftar->firstWhere('id', (int) $request->query('edit')) : null;
 
-        return view('admin.konselor', compact('daftar', 'edit'));
+        $kategoriList = KategoriKeluhan::where('aktif', true)->orderBy('nama')->pluck('nama', 'id');
+
+        return view('admin.konselor', compact('daftar', 'edit', 'kategoriList'));
     }
 
     // FR-13: email kampus pegawai didaftarkan agar konselor bisa masuk lewat SSO; tidak ada kata sandi
@@ -147,14 +157,16 @@ class AdminController extends Controller
         $data = $request->validate([
             'email' => ['required', 'email', 'regex:/@telkomuniversity\.ac\.id$/i', Rule::unique('pengguna', 'email')->ignore($konselor?->pengguna_id)],
             'nama' => 'required|string|max:100',
-            'spesialisasi' => 'nullable|string|max:100',
+            'spesialisasi' => 'nullable|array',
+            'spesialisasi.*' => ['integer', Rule::exists('kategori_keluhan', 'id')->where('aktif', true)],
         ], ['email.regex' => 'Harus email pegawai Telkom University (@telkomuniversity.ac.id).']);
 
         DB::transaction(function () use ($data, &$konselor) {
             $pengguna = $konselor?->pengguna ?? new User(['peran' => 'konselor']);
             $pengguna->fill(['nama' => $data['nama'], 'email' => strtolower($data['email'])])->save();
             $konselor ??= new Konselor(['pengguna_id' => $pengguna->id]);
-            $konselor->fill(['spesialisasi' => $data['spesialisasi'] ?? null])->save();
+            $konselor->save();
+            $konselor->kategoriKeluhan()->sync($data['spesialisasi'] ?? []);
             AuditLog::catat('kelola_konselor', 'konselor', $konselor->id, null, $konselor->wasRecentlyCreated ? 'dibuat' : 'diubah');
         });
 

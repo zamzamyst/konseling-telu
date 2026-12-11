@@ -8,7 +8,6 @@ use App\Models\Konselor;
 use App\Models\LaporanKonseling;
 use App\Models\Registrasi;
 use App\Models\SlotJadwal;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -29,7 +28,7 @@ class MahasiswaController extends Controller
 
     public function registrasi(Request $request)
     {
-        $konselorList = Konselor::where('aktif', true)->with('pengguna')->orderBy('id')->get();
+        $konselorList = Konselor::where('aktif', true)->with('pengguna', 'kategoriKeluhan')->orderBy('id')->get();
         $layananList = JenisLayanan::where('aktif', true)->orderBy('id')->get();
         $konselor = $konselorList->firstWhere('id', (int) $request->query('konselor')) ?? $konselorList->first();
         $layanan = $layananList->firstWhere('id', (int) $request->query('layanan')) ?? $layananList->first();
@@ -141,11 +140,8 @@ class MahasiswaController extends Controller
     public function pdf(Request $request, LaporanKonseling $laporan)
     {
         $this->milikSendiriDanDisetujui($request, $laporan);
-        AuditLog::catat('unduh_pdf', 'laporan_konseling', $laporan->id);
 
-        return Pdf::loadView('pdf.hasil', ['laporan' => $laporan, 'r' => $laporan->untukTampilan()])
-            ->setPaper('a4')
-            ->download('hasil-konseling-'.$laporan->registrasi->mahasiswa->nim.'-'.$laporan->id.'.pdf');
+        return $laporan->unduhPdf();
     }
 
     // NFR-06: mahasiswa hanya melihat laporan miliknya yang sudah disetujui

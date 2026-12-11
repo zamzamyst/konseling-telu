@@ -47,6 +47,12 @@ class Registrasi extends Model
     }
 
     // terjadwal | selesai | dibatalkan (untuk tampilan riwayat mahasiswa)
+    // Sesi daring tidak memakai ruang konseling; tautan pertemuan dikirim konselor
+    public function lokasi(): string
+    {
+        return $this->jenisLayanan?->nama === 'Daring' ? 'Daring (tautan dari konselor)' : $this->slot->lokasi;
+    }
+
     public function statusSesi(): string
     {
         return $this->status === 'dibatalkan' ? 'dibatalkan' : ($this->slot->mulai->isFuture() ? 'terjadwal' : 'selesai');

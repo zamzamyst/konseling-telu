@@ -46,7 +46,7 @@
                     <td>{{ $r->slot->mulai->translatedFormat('l, j M Y · H.i') }}–{{ $r->slot->selesai->format('H.i') }}</td>
                     <td>{{ $r->jenisLayanan->nama }}</td>
                     <td><x-badge tone="info">Terjadwal</x-badge></td>
-                    <td class="text-right">{{ $r->slot->lokasi }}</td>
+                    <td class="text-right">{{ $r->lokasi() }}</td>
                 </tr>
             @empty
                 <tr><td colspan="5" class="text-center text-text-secondary">Belum ada sesi mendatang.</td></tr>

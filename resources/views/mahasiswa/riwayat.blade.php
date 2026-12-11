@@ -40,7 +40,10 @@
                             <span class="text-[11px] text-text-secondary">Batas: {{ $r->batasPembatalan()->translatedFormat('j M Y, H.i') }}</span>
                         </div>
                     @elseif ($hasil === 'tersedia')
-                        <x-button variant="secondary" :href="route('mahasiswa.hasil', $laporan)">Unduh PDF</x-button>
+                        <div class="inline-flex flex-wrap justify-end gap-2">
+                            <x-button variant="ghost" :href="route('mahasiswa.hasil', $laporan)">Lihat</x-button>
+                            <x-button variant="secondary" :href="route('mahasiswa.hasil.pdf', $laporan)"><x-icon name="download" class="size-4" />Unduh PDF</x-button>
+                        </div>
                     @elseif ($hasil === 'menunggu')
                         <x-button disabled>Unduh PDF</x-button>
                     @else

@@ -5,7 +5,7 @@
         'Jenis layanan' => $layanan->nama,
         'Tanggal' => $dipilih->mulai->translatedFormat('l, j M Y'),
         'Waktu' => $dipilih->mulai->format('H.i').'–'.$dipilih->selesai->format('H.i').' WIB',
-        'Lokasi' => $dipilih->lokasi,
+        'Lokasi' => $layanan->nama === 'Daring' ? 'Daring (tautan dari konselor)' : $dipilih->lokasi,
     ] : [];
 @endphp
 <x-layouts.app title="Registrasi Konseling" role="mahasiswa" active="registrasi">
@@ -19,7 +19,8 @@
             </h2>
             <form method="get" action="{{ route('mahasiswa.registrasi') }}" class="grid gap-4 sm:grid-cols-2">
                 <x-field type="select" label="Konselor" name="konselor" required :value="$konselor?->id" onchange="this.form.submit()"
-                    :options="$konselorList->mapWithKeys(fn ($k) => [$k->id => $k->pengguna->nama])->all()" />
+                    :options="$konselorList->mapWithKeys(fn ($k) => [$k->id => $k->pengguna->nama])->all()"
+                    :hint="$konselor?->kategoriKeluhan->isNotEmpty() ? 'Spesialisasi: '.$konselor->kategoriKeluhan->pluck('nama')->join(', ') : null" />
                 <x-field type="select" label="Jenis layanan" name="layanan" required :value="$layanan?->id" onchange="this.form.submit()"
                     :options="$layananList->pluck('nama', 'id')->all()" />
                 <noscript><x-button type="submit" variant="secondary">Terapkan</x-button></noscript>

@@ -64,6 +64,14 @@ document.addEventListener('click', (e) => {
 document.addEventListener('change', (e) => {
     if (e.target.form?.method.toLowerCase() === 'get') saveScroll();
 });
+// Popup menu (Pengaturan di bilah bawah): tutup saat klik di luar atau tekan Escape
+document.addEventListener('click', (e) => {
+    document.querySelectorAll('details[data-popover][open]').forEach((d) => d.contains(e.target) || d.removeAttribute('open'));
+});
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') document.querySelectorAll('details[data-popover][open]').forEach((d) => d.removeAttribute('open'));
+});
+
 // Bilah bawah yang bisa digeser: tampilkan menu aktif
 document.querySelector('[data-nav-scroll] [aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
 

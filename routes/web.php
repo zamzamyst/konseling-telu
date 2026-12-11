@@ -13,7 +13,6 @@ Route::middleware('guest')->group(function () {
     Route::view('/masuk/gagal', 'auth.masuk', ['error' => true])->name('masuk.gagal');
     Route::get('/masuk/sso', [AuthController::class, 'sso'])->name('masuk.sso');
     Route::view('/admin/masuk', 'auth.masuk-admin')->name('admin.masuk');
-    Route::post('/admin/masuk', [AuthController::class, 'admin'])->middleware('throttle:5,1')->name('admin.masuk.kirim');
 });
 Route::post('/keluar', [AuthController::class, 'keluar'])->middleware('auth')->name('keluar');
 
@@ -43,6 +42,7 @@ Route::prefix('admin')->name('admin.')->middleware('peran:admin')->controller(Ad
     Route::get('/analisis', 'analisis')->name('analisis');
     Route::get('/peninjauan', 'peninjauan')->name('peninjauan');
     Route::get('/peninjauan/{laporan}', 'tinjau')->name('peninjauan.tinjau');
+    Route::get('/peninjauan/{laporan}/pdf', 'pdf')->name('peninjauan.pdf');
     Route::post('/peninjauan/{laporan}', 'keputusan')->name('peninjauan.keputusan');
     Route::get('/slot', 'slot')->name('slot');
     Route::post('/slot/{slot?}', 'slotSimpan')->name('slot.simpan');

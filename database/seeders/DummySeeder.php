@@ -16,12 +16,13 @@ class DummySeeder extends Seeder
 {
     private const NOW = '2026-11-27 17:00:00'; // laporan hanya untuk sesi sebelum 27 Nov 2026
 
-    private const KONSELOR = [
-        ['Dewi Anggraini, M.Psi.', 'dewi.anggraini', 'Pribadi, Emosional'],
-        ['Bayu Saputra, M.Psi.', 'bayu.saputra', 'Karier, Akademik'],
-        ['Laras Wulandari, M.Psi.', 'laras.wulandari', 'Keluarga'],
-        ['Hendra Gunawan, M.Psi.', 'hendra.gunawan', 'Relasi Sosial'],
-        ['Maya Kusuma, M.Psi.', 'maya.kusuma', 'Akademik'],
+    // [nama, user email, spesialisasi => tema teks keluhan di SOAP]. Spesialisasi = kategori keluhan (MasterDataSeeder)
+    public const KONSELOR = [
+        ['Dewi Anggraini, M.Psi.', 'dewi.anggraini', ['Masalah Mood dan Emosi' => 'Emosional', 'Stres & Kecemasan' => 'Emosional', 'Hubungan Interpersonal & Keluarga' => 'Keluarga', 'Pengembangan Diri' => 'Karier']],
+        ['Bayu Saputra, M.Psi.', 'bayu.saputra', ['Permasalahan Belajar' => 'Akademik', 'Prokrastinasi' => 'Akademik', 'Gangguan Kepribadian' => 'Emosional', 'Pengembangan Karier' => 'Karier']],
+        ['Laras Wulandari, M.Psi.', 'laras.wulandari', ['Permasalahan dengan Orang Tua' => 'Keluarga', 'GPPH/ADHD' => 'Akademik', 'Komunikasi Pranikah & Relasi Pasangan' => 'Relasi Sosial']],
+        ['Hendra Gunawan, M.Psi.', 'hendra.gunawan', ['Adaptasi Akademik-Sosial' => 'Relasi Sosial', 'Gangguan Kecemasan' => 'Emosional', 'Trauma Healing' => 'Emosional', 'Kekerasan Seksual' => 'Emosional']],
+        ['Maya Kusuma, M.Psi.', 'maya.kusuma', ['Akademik & Pengembangan Karier' => 'Akademik', 'Terapi Emosi (Kecemasan, Trauma, Depresi)' => 'Emosional', 'Masalah Keluarga' => 'Keluarga', 'Penyesuaian Diri' => 'Relasi Sosial']],
     ];
 
     private const MAHASISWA = [
@@ -95,9 +96,12 @@ class DummySeeder extends Seeder
         }
 
         $konselor = [];
-        foreach (self::KONSELOR as [$nama, $user, $spesialisasi]) {
+        $spesialisasi = [];
+        foreach (self::KONSELOR as [$nama, $user, $tema]) {
             $pid = DB::table('pengguna')->insertGetId(['nama' => $nama, 'email' => "$user@telkomuniversity.ac.id", 'peran' => 'konselor', 'sso_subject' => $this->f->uuid()] + $ts);
-            $konselor[$pid] = DB::table('konselor')->insertGetId(['pengguna_id' => $pid, 'spesialisasi' => $spesialisasi] + $ts);
+            $konselor[$pid] = DB::table('konselor')->insertGetId(['pengguna_id' => $pid] + $ts);
+            $spesialisasi[$pid] = $tema;
+            DB::table('konselor_kategori_keluhan')->insert(array_map(fn ($k) => ['konselor_id' => $konselor[$pid], 'kategori_keluhan_id' => $kategori[$k]], array_keys($tema)));
         }
 
         // Mahasiswa: 7 nama dari desain + 293 nama acak, NIM 10 digit unik
@@ -174,7 +178,9 @@ class DummySeeder extends Seeder
         $submitted = [];
         foreach ($pastRegs as $i => $r) {
             $state = $states[$i];
-            $kat = $this->f->randomElement(array_keys(self::SOAP));
+            // Kategori laporan = salah satu spesialisasi konselor sesi itu; teks keluhan dari tema SOAP-nya
+            $kat = $this->f->randomElement(array_keys($spesialisasi[$r['konselor_pengguna_id']]));
+            $tema = $spesialisasi[$r['konselor_pengguna_id']][$kat];
             $tgl = $r['mulai']->startOfDay();
             $draf = $r['mulai']->addHours(2);
             $ajukan = $draf->addMinutes(35);
@@ -182,7 +188,7 @@ class DummySeeder extends Seeder
             $lid = DB::table('laporan_konseling')->insertGetId([
                 'registrasi_id' => $r['id'], 'jenis_layanan_id' => $r['jenis_layanan_id'], 'kategori_keluhan_id' => $kategori[$kat],
                 'tingkat_urgensi_id' => $urgensi[$this->f->randomElement(['Rendah', 'Rendah', 'Rendah', 'Sedang', 'Sedang', 'Tinggi'])],
-                'status_laporan_id' => $status[$state], 'keluhan_utama' => $this->f->randomElement(self::SOAP[$kat]),
+                'status_laporan_id' => $status[$state], 'keluhan_utama' => $this->f->randomElement(self::SOAP[$tema]),
                 'hasil_observasi' => $this->f->randomElement(self::OBSERVASI), 'rencana_tindak_lanjut' => $this->f->randomElement(self::RENCANA),
                 'tanggal_laporan' => $tgl->toDateString(), // DQ-02: tidak lebih awal dari tanggal sesi
                 'catatan_revisi' => $state === 'Revisi' ? $this->f->randomElement(self::CATATAN_REVISI) : null,

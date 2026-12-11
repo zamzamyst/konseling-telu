@@ -6,7 +6,6 @@ use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
@@ -15,14 +14,15 @@ class AuthController extends Controller
     // Akun yang boleh dipakai login demo, per peran: kolom pengenal => daftar nilai (dari DummySeeder)
     private const DEMO = [
         'mahasiswa' => ['nim', ['1202220137', '1202220045']],
-        'konselor' => ['email', ['dewi.anggraini@telkomuniversity.ac.id', 'bayu.saputra@telkomuniversity.ac.id', 'laras.wulandari@telkomuniversity.ac.id']],
+        'konselor' => ['email', ['dewi.anggraini@telkomuniversity.ac.id', 'bayu.saputra@telkomuniversity.ac.id', 'laras.wulandari@telkomuniversity.ac.id', 'hendra.gunawan@telkomuniversity.ac.id', 'maya.kusuma@telkomuniversity.ac.id']],
+        'admin' => ['email', ['admin.konseling@telkomuniversity.ac.id', 'rudi.hartono@telkomuniversity.ac.id']],
     ];
 
     // shortcut: SSO Microsoft belum dipasang; di local/testing atau DEMO_LOGIN=true langsung masuk sebagai akun demo. Ganti dengan Socialite (microsoft-azure).
     public function sso(Request $request)
     {
         abort_unless(app()->environment('local', 'testing') || config('app.demo_login'), 404);
-        $peran = $request->query('peran') === 'konselor' ? 'konselor' : 'mahasiswa';
+        $peran = in_array($request->query('peran'), ['konselor', 'admin'], true) ? $request->query('peran') : 'mahasiswa';
         [$kolom, $daftar] = self::DEMO[$peran];
         $akun = User::where('peran', $peran)->whereIn($kolom, $daftar)
             ->when($peran === 'konselor', fn ($q) => $q->whereHas('konselor', fn ($k) => $k->where('aktif', true)))
@@ -36,20 +36,11 @@ class AuthController extends Controller
         }
         Auth::login($user);
         $request->session()->regenerate();
-
-        return redirect()->route(self::BERANDA[$peran]);
-    }
-
-    public function admin(Request $request)
-    {
-        $data = $request->validate(['email' => 'required|email', 'password' => 'required']);
-        if (! Auth::attempt($data + ['peran' => 'admin'])) {
-            throw ValidationException::withMessages(['email' => 'Email atau kata sandi salah.']);
+        if ($peran === 'admin') {
+            AuditLog::catat('login_admin', 'pengguna', $user->id);
         }
-        $request->session()->regenerate();
-        AuditLog::catat('login_admin', 'pengguna', Auth::id());
 
-        return redirect()->intended(route('admin.dashboard'));
+        return redirect()->intended(route(self::BERANDA[$peran]));
     }
 
     public function keluar(Request $request)

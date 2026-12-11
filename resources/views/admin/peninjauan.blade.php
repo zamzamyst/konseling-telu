@@ -19,7 +19,12 @@
                 <td><x-urgency-badge :level="$l->tingkatUrgensi->nama" /></td>
                 <td>{{ ($status === 'Disetujui' ? $l->disetujui_pada : $l->waktuStatus($status))?->translatedFormat('j M Y') ?? '—' }}</td>
                 <td class="text-right">
-                    <x-button :variant="$status === 'Diajukan' ? 'primary' : 'ghost'" :href="route('admin.peninjauan.tinjau', $l)">{{ $status === 'Diajukan' ? 'Tinjau' : 'Lihat' }}</x-button>
+                    <div class="inline-flex flex-wrap justify-end gap-2">
+                        <x-button :variant="$status === 'Diajukan' ? 'primary' : 'ghost'" :href="route('admin.peninjauan.tinjau', $l)">{{ $status === 'Diajukan' ? 'Tinjau' : 'Lihat' }}</x-button>
+                        @if ($status === 'Disetujui')
+                            <x-button variant="secondary" :href="route('admin.peninjauan.pdf', $l)"><x-icon name="download" class="size-4" />Unduh PDF</x-button>
+                        @endif
+                    </div>
                 </td>
             </tr>
         @empty

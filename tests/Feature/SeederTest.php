@@ -18,7 +18,7 @@ class SeederTest extends TestCase
     {
         $expected = [
             'pengguna' => 307, 'konselor' => 5, 'slot_jadwal' => 200, 'registrasi' => 152, 'laporan_konseling' => 89,
-            'audit_log' => 438, 'jenis_layanan' => 4, 'kategori_keluhan' => 5, 'tingkat_urgensi' => 3, 'status_laporan' => 4,
+            'audit_log' => 438, 'jenis_layanan' => 2, 'kategori_keluhan' => 19, 'konselor_kategori_keluhan' => 19, 'tingkat_urgensi' => 3, 'status_laporan' => 4,
         ];
         foreach ($expected as $table => $count) {
             $this->assertSame($count, DB::table($table)->count(), $table);
