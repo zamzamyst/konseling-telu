@@ -15,7 +15,7 @@ class AuthController extends Controller
     private const DEMO = [
         'mahasiswa' => ['nim', ['1202220137', '1202220045']],
         'konselor' => ['email', ['nurul.astria@telkomuniversity.ac.id', 'gelius.anto@telkomuniversity.ac.id', 'rahmi.dahnan@telkomuniversity.ac.id', 'magdalena.hanoum@telkomuniversity.ac.id', 'nina.ratna@telkomuniversity.ac.id']],
-        'admin' => ['email', ['admin.konseling@telkomuniversity.ac.id', 'rudi.hartono@telkomuniversity.ac.id']],
+        'admin' => ['email', ['admin.konseling@telkomuniversity.ac.id']],
     ];
 
     // shortcut: SSO Microsoft belum dipasang; di local/testing atau DEMO_LOGIN=true langsung masuk sebagai akun demo. Ganti dengan Socialite (microsoft-azure).
@@ -27,10 +27,11 @@ class AuthController extends Controller
         $akun = User::where('peran', $peran)->whereIn($kolom, $daftar)
             ->when($peran === 'konselor', fn ($q) => $q->whereHas('konselor', fn ($k) => $k->where('aktif', true)))
             ->get()->sortBy(fn ($u) => array_search($u->$kolom, $daftar))->values();
-        if (! $request->filled('akun')) {
+        // Hanya satu akun demo (admin): langsung masuk tanpa halaman pilih akun
+        if (! $request->filled('akun') && $akun->count() !== 1) {
             return $akun->isEmpty() ? redirect()->route('masuk.gagal') : view('auth.pilih-akun', ['akun' => $akun, 'peran' => $peran, 'kolom' => $kolom]);
         }
-        $user = $akun->firstWhere($kolom, (string) $request->query('akun'));
+        $user = $request->filled('akun') ? $akun->firstWhere($kolom, (string) $request->query('akun')) : $akun->first();
         if (! $user) {
             return redirect()->route('masuk.gagal');
         }

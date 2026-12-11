@@ -177,13 +177,14 @@ class ScreensTest extends TestCase
         $this->actingAs($this->konselor())->get('/mahasiswa')->assertForbidden();
     }
 
-    public function test_admin_logs_in_with_sso_account_picker(): void
+    public function test_admin_logs_in_directly_with_single_sso_account(): void
     {
-        $this->get('/admin/masuk')->assertOk()->assertDontSee('name="password"', false);
-        $this->get('/masuk/sso?peran=admin')->assertOk()->assertSee('Siti Rahmawati')->assertSee('Rudi Hartono');
-        $this->get('/masuk/sso?peran=admin&akun=nurul.astria@telkomuniversity.ac.id')->assertRedirect('/masuk/gagal');
+        $this->get('/admin/masuk')->assertOk()->assertSee('Masuk sebagai Admin')->assertDontSee('name="password"', false);
+        $this->get('/masuk')->assertSee(route('masuk.sso', ['peran' => 'admin']), false);
+        // Akun selain admin.konseling ditolak; tanpa pilihan akun langsung masuk sebagai admin.konseling
+        $this->get('/masuk/sso?peran=admin&akun=rudi.hartono@telkomuniversity.ac.id')->assertRedirect('/masuk/gagal');
         $this->assertGuest();
-        $this->get('/masuk/sso?peran=admin&akun=admin.konseling@telkomuniversity.ac.id')->assertRedirect('/admin/dashboard');
+        $this->get('/masuk/sso?peran=admin')->assertRedirect('/admin/dashboard');
         $this->assertAuthenticatedAs($this->admin());
         $this->assertDatabaseHas('audit_log', ['aksi' => 'login_admin', 'pengguna_id' => $this->admin()->id]);
     }

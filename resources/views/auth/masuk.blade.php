@@ -38,7 +38,7 @@
         <x-note>Gunakan email kampus (&#64;student.telkomuniversity.ac.id untuk mahasiswa). Akun konselor harus sudah didaftarkan oleh admin.</x-note>
 
         <p class="border-t border-border pt-5 text-[13px] text-text-secondary">
-            Petugas admin? <a href="{{ route('admin.masuk') }}" class="-my-3 inline-block py-3 font-semibold text-primary underline underline-offset-4">Masuk sebagai admin</a>
+            Petugas admin? <a href="{{ route('masuk.sso', ['peran' => 'admin']) }}" class="-my-3 inline-block py-3 font-semibold text-primary underline underline-offset-4">Masuk sebagai admin</a>
         </p>
     </form>
 </x-layouts.auth>
