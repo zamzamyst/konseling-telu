@@ -137,22 +137,24 @@ class ScreensTest extends TestCase
         $this->actingAs($pemilik)->get("/mahasiswa/hasil/{$setuju->id}/pdf")->assertOk()->assertHeader('content-type', 'application/pdf');
     }
 
-    public function test_demo_reset_leaves_seven_finished_sessions_and_five_counselors(): void
+    public function test_demo_reset_leaves_finished_and_waiting_sessions_and_five_counselors(): void
     {
         $sabtu = SlotJadwal::create(['konselor_id' => 1, 'mulai' => '2026-12-12 09:00', 'selesai' => '2026-12-12 10:00']);
         Registrasi::create(['slot_jadwal_id' => $sabtu->id, 'mahasiswa_id' => $this->mahasiswa()->id, 'jenis_layanan_id' => 1]);
         Carbon::setTestNow('2026-12-11 09:00:00');
         $this->seed(\Database\Seeders\DemoAwalSeeder::class);
 
-        $this->assertSame(7, Registrasi::count());
+        // 7 sesi tuntas + 4 menunggu ditinjau (2 baru, 2 sudah direvisi)
+        $this->assertSame(11, Registrasi::count());
         $this->assertSame(7, LaporanKonseling::berstatus('Disetujui')->count());
-        $this->assertSame(7, LaporanKonseling::count());
+        $this->assertSame(4, LaporanKonseling::berstatus('Diajukan')->count());
+        $this->assertSame(2, LaporanKonseling::berstatus('Diajukan')->whereNotNull('catatan_revisi')->count());
         $mahasiswa = Registrasi::with('mahasiswa', 'slot')->get();
-        // 3 mahasiswa lain masing-masing 1 sesi, akun demo Rizky dan Ahmad masing-masing 2
-        $this->assertSame(['1202220045' => 2, '1202220058' => 1, '1202220137' => 2, '1202220172' => 1, '1202220211' => 1],
+        // Akun demo Rizky dan Ahmad masing-masing 2 sesi tuntas
+        $this->assertSame(['1202220045' => 2, '1202220058' => 2, '1202220090' => 1, '1202220118' => 1, '1202220137' => 2, '1202220172' => 1, '1202220211' => 2],
             $mahasiswa->countBy('mahasiswa.nim')->sortKeys()->all());
-        // Tidak ada slot dipakai dua kali, dan akun demo tidak punya dua sesi di jam yang sama
-        $this->assertCount(7, $mahasiswa->pluck('slot_jadwal_id')->unique());
+        // Tidak ada slot dipakai dua kali
+        $this->assertCount(11, $mahasiswa->pluck('slot_jadwal_id')->unique());
         $mahasiswa->each(fn ($r) => $this->assertTrue($r->slot->mulai->between(now()->subWeek(), now()), 'dalam seminggu terakhir'));
         $this->assertSame(5, \App\Models\Konselor::count());
         $this->assertFalse(SlotJadwal::whereDate('mulai', '2026-12-12')->exists());
@@ -160,10 +162,14 @@ class ScreensTest extends TestCase
         // Kategori tiap laporan termasuk spesialisasi konselornya; status tercatat lengkap di audit log
         foreach (LaporanKonseling::all() as $l) {
             $this->assertTrue($l->registrasi->slot->konselor->kategoriKeluhan->contains($l->kategori_keluhan_id));
-            $this->assertSame('Disetujui', \App\Models\AuditLog::where('entitas_id', $l->id)->where('entitas', 'laporan_konseling')->latest('dibuat_pada')->value('status_sesudah'));
+            $this->assertSame($l->status(), \App\Models\AuditLog::where('entitas_id', $l->id)->where('entitas', 'laporan_konseling')->latest('dibuat_pada')->value('status_sesudah'));
         }
         // Halaman tetap tampil dengan data sedikit
         $this->actingAs($this->admin())->get('/admin/dashboard')->assertOk();
+        $this->actingAs($this->admin())->get('/admin/peninjauan')->assertOk()->assertSee('Menunggu ditinjau (4)');
+        // Menjalankan ulang LaporanMenungguSeeder tidak menggandakan data
+        $this->seed(\Database\Seeders\LaporanMenungguSeeder::class);
+        $this->assertSame(11, Registrasi::count());
         $this->actingAs($this->mahasiswa())->get('/mahasiswa/riwayat')->assertOk();
     }
 

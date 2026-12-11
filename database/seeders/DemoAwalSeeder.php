@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
  * Yang tetap: pengguna, 5 konselor DummySeeder::KONSELOR (konselor lain dihapus), slot jadwal lain.
  * Hasil: 3 mahasiswa berbeda (bukan akun demo login) + 2 sesi untuk tiap akun demo (Rizky, Ahmad),
  * semuanya dalam seminggu terakhir dan laporannya sudah disetujui.
+ * Ditambah 4 laporan menunggu ditinjau admin (LaporanMenungguSeeder): 2 baru diajukan, 2 sudah direvisi dan diajukan ulang.
  * Jalankan: php artisan db:seed --class=DemoAwalSeeder
  */
 class DemoAwalSeeder extends Seeder
@@ -85,41 +86,66 @@ class DemoAwalSeeder extends Seeder
                 DB::table('konselor_kategori_keluhan')->insert(array_map(fn ($k) => ['konselor_id' => $kid, 'kategori_keluhan_id' => $kategori[$k]], array_keys($tema)));
             }
 
-            // 4. Tiga sesi tuntas: registrasi -> sesi -> laporan diajukan -> disetujui admin
-            $id = fn ($tabel, $nama) => DB::table($tabel)->where('nama', $nama)->value('id');
-            $admin = DB::table('pengguna')->where('email', 'admin.konseling@telkomuniversity.ac.id')->value('id');
-            foreach (self::SESI as [$user, $nim, $mulai, $layanan, $kat, $urgensi, $keluhan, $observasi, $rencana]) {
-                $mulai = Carbon::parse($mulai);
-                $konselor = DB::table('konselor')->join('pengguna', 'pengguna.id', '=', 'konselor.pengguna_id')
-                    ->where('pengguna.email', "$user@telkomuniversity.ac.id")->first(['konselor.id', 'konselor.pengguna_id']);
-                $mahasiswa = DB::table('pengguna')->where('nim', $nim)->value('id');
-                // Slot konselor pertama pada hari itu mulai jam yang diminta (slot bisa bergeser bila slot 2 jam dilewati karena bentrok)
-                $baris = DB::table('slot_jadwal')->where('konselor_id', $konselor->id)->where('aktif', true)
-                    ->where('mulai', '>=', $mulai)->where('mulai', '<', $mulai->copy()->endOfDay())->orderBy('mulai')->first(['id', 'mulai']);
-                throw_unless($baris, \RuntimeException::class, "Tidak ada slot $user pada {$mulai->toDateString()}");
-                [$slot, $mulai] = [$baris->id, Carbon::parse($baris->mulai)];
-
-                $daftar = $mulai->copy()->subDays(3)->setTime(10, 15);
-                $ajukan = $mulai->copy()->addHours(3);
-                $setuju = $mulai->copy()->addDay()->setTime(10, 30);
-                $reg = DB::table('registrasi')->insertGetId(['slot_jadwal_id' => $slot, 'mahasiswa_id' => $mahasiswa, 'jenis_layanan_id' => $id('jenis_layanan', $layanan),
-                    'status' => 'aktif', 'created_at' => $daftar, 'updated_at' => $daftar]);
-                $lap = DB::table('laporan_konseling')->insertGetId([
-                    'registrasi_id' => $reg, 'jenis_layanan_id' => $id('jenis_layanan', $layanan), 'kategori_keluhan_id' => $kategori[$kat],
-                    'tingkat_urgensi_id' => $id('tingkat_urgensi', $urgensi), 'status_laporan_id' => $id('status_laporan', 'Disetujui'),
-                    'keluhan_utama' => $keluhan, 'hasil_observasi' => $observasi, 'rencana_tindak_lanjut' => $rencana,
-                    'tanggal_laporan' => $mulai->toDateString(), 'disetujui_pada' => $setuju,
-                    'created_at' => $mulai->copy()->addHours(2), 'updated_at' => $setuju,
-                ]);
-                DB::table('audit_log')->insert([
-                    ['pengguna_id' => $mahasiswa, 'aksi' => 'registrasi', 'entitas' => 'registrasi', 'entitas_id' => $reg, 'status_sebelum' => null, 'status_sesudah' => 'aktif', 'dibuat_pada' => $daftar],
-                    ['pengguna_id' => $konselor->pengguna_id, 'aksi' => 'buat_draf', 'entitas' => 'laporan_konseling', 'entitas_id' => $lap, 'status_sebelum' => null, 'status_sesudah' => 'Draf', 'dibuat_pada' => $mulai->copy()->addHours(2)],
-                    ['pengguna_id' => $konselor->pengguna_id, 'aksi' => 'ajukan_laporan', 'entitas' => 'laporan_konseling', 'entitas_id' => $lap, 'status_sebelum' => 'Draf', 'status_sesudah' => 'Diajukan', 'dibuat_pada' => $ajukan],
-                    ['pengguna_id' => $admin, 'aksi' => 'setujui_laporan', 'entitas' => 'laporan_konseling', 'entitas_id' => $lap, 'status_sebelum' => 'Diajukan', 'status_sesudah' => 'Disetujui', 'dibuat_pada' => $setuju],
-                ]);
+            // 4. Sesi tuntas: registrasi -> sesi -> laporan diajukan -> disetujui admin
+            foreach (self::SESI as $sesi) {
+                self::buatSesi($sesi, 'disetujui');
             }
         });
 
+        $this->call(LaporanMenungguSeeder::class);
         $this->command?->info('Data demo awal siap: '.count(self::SESI).' sesi tuntas, '.DB::table('konselor')->count().' konselor.');
+    }
+
+    /**
+     * Satu sesi lampau beserta laporannya. $tahap: 'disetujui' | 'diajukan' (belum ditinjau)
+     * | 'revisi' (pernah dikembalikan dengan $catatan, sudah diperbaiki dan diajukan ulang).
+     */
+    public static function buatSesi(array $sesi, string $tahap, ?string $catatan = null): void
+    {
+        [$user, $nim, $mulai, $layanan, $kat, $urgensi, $keluhan, $observasi, $rencana] = $sesi;
+        $id = fn ($tabel, $nama) => DB::table($tabel)->where('nama', $nama)->value('id');
+        $admin = DB::table('pengguna')->where('email', 'admin.konseling@telkomuniversity.ac.id')->value('id');
+        $mulai = Carbon::parse($mulai);
+        $konselor = DB::table('konselor')->join('pengguna', 'pengguna.id', '=', 'konselor.pengguna_id')
+            ->where('pengguna.email', "$user@telkomuniversity.ac.id")->first(['konselor.id', 'konselor.pengguna_id']);
+        $mahasiswa = DB::table('pengguna')->where('nim', $nim)->value('id');
+        // Slot konselor pertama pada hari itu mulai jam yang diminta (slot bisa bergeser bila slot 2 jam dilewati karena bentrok)
+        $baris = DB::table('slot_jadwal')->where('konselor_id', $konselor->id)->where('aktif', true)
+            ->where('mulai', '>=', $mulai)->where('mulai', '<', $mulai->copy()->endOfDay())->orderBy('mulai')->first(['id', 'mulai']);
+        throw_unless($baris, \RuntimeException::class, "Tidak ada slot $user pada {$mulai->toDateString()}");
+        [$slot, $mulai] = [$baris->id, Carbon::parse($baris->mulai)];
+
+        $daftar = $mulai->copy()->subDays(3)->setTime(10, 15);
+        $draf = $mulai->copy()->addHours(2);
+        $ajukan = $mulai->copy()->addHours(3);
+        $setuju = $mulai->copy()->addDay()->setTime(10, 30);
+        $kembali = $mulai->copy()->addDay()->setTime(10, 0);
+        $ajukanUlang = $mulai->copy()->addDay()->setTime(15, 0);
+        $akhir = ['disetujui' => $setuju, 'diajukan' => $ajukan, 'revisi' => $ajukanUlang][$tahap];
+
+        $reg = DB::table('registrasi')->insertGetId(['slot_jadwal_id' => $slot, 'mahasiswa_id' => $mahasiswa, 'jenis_layanan_id' => $id('jenis_layanan', $layanan),
+            'status' => 'aktif', 'created_at' => $daftar, 'updated_at' => $daftar]);
+        $lap = DB::table('laporan_konseling')->insertGetId([
+            'registrasi_id' => $reg, 'jenis_layanan_id' => $id('jenis_layanan', $layanan), 'kategori_keluhan_id' => $id('kategori_keluhan', $kat),
+            'tingkat_urgensi_id' => $id('tingkat_urgensi', $urgensi), 'status_laporan_id' => $id('status_laporan', $tahap === 'disetujui' ? 'Disetujui' : 'Diajukan'),
+            'keluhan_utama' => $keluhan, 'hasil_observasi' => $observasi, 'rencana_tindak_lanjut' => $rencana,
+            'tanggal_laporan' => $mulai->toDateString(), 'catatan_revisi' => $catatan,
+            'disetujui_pada' => $tahap === 'disetujui' ? $setuju : null,
+            'created_at' => $draf, 'updated_at' => $akhir,
+        ]);
+        $log = fn ($oleh, $aksi, $entitas, $eid, $dari, $ke, $waktu) => ['pengguna_id' => $oleh, 'aksi' => $aksi, 'entitas' => $entitas, 'entitas_id' => $eid,
+            'status_sebelum' => $dari, 'status_sesudah' => $ke, 'dibuat_pada' => $waktu];
+        $baris = [
+            $log($mahasiswa, 'registrasi', 'registrasi', $reg, null, 'aktif', $daftar),
+            $log($konselor->pengguna_id, 'buat_draf', 'laporan_konseling', $lap, null, 'Draf', $draf),
+            $log($konselor->pengguna_id, 'ajukan_laporan', 'laporan_konseling', $lap, 'Draf', 'Diajukan', $ajukan),
+        ];
+        if ($tahap === 'disetujui') {
+            $baris[] = $log($admin, 'setujui_laporan', 'laporan_konseling', $lap, 'Diajukan', 'Disetujui', $setuju);
+        } elseif ($tahap === 'revisi') {
+            $baris[] = $log($admin, 'kembalikan_laporan', 'laporan_konseling', $lap, 'Diajukan', 'Revisi', $kembali);
+            $baris[] = $log($konselor->pengguna_id, 'ajukan_laporan', 'laporan_konseling', $lap, 'Revisi', 'Diajukan', $ajukanUlang);
+        }
+        DB::table('audit_log')->insert($baris);
     }
 }
