@@ -18,6 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use ZipArchive;
 
 class AdminController extends Controller
 {
@@ -80,6 +81,25 @@ class AdminController extends Controller
         abort_unless($laporan->terkirim(), 404);
 
         return $laporan->unduhPdf();
+    }
+
+    // Unduh beberapa PDF sekaligus; dibatasi satu halaman daftar (20) agar tidak melewati batas waktu server
+    public function zip(Request $request)
+    {
+        $data = $request->validate(['laporan' => 'required|array|max:20', 'laporan.*' => 'integer'],
+            ['laporan.required' => 'Pilih minimal satu laporan.']);
+        $daftar = LaporanKonseling::sudahDikirim()->with(self::RELASI_LAPORAN)->findMany($data['laporan']);
+        abort_if($daftar->isEmpty(), 404);
+
+        $berkas = tempnam(sys_get_temp_dir(), 'zip');
+        $zip = new ZipArchive;
+        $zip->open($berkas, ZipArchive::OVERWRITE);
+        foreach ($daftar as $laporan) {
+            $zip->addFromString($laporan->namaPdf(), $laporan->buatPdf()->output());
+        }
+        $zip->close();
+
+        return response()->download($berkas, 'laporan-konseling-'.now()->format('Ymd-His').'.zip')->deleteFileAfterSend();
     }
 
     // Permintaan hasil konseling dari mahasiswa; PDF dikirim admin di luar sistem

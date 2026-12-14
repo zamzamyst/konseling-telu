@@ -40,6 +40,7 @@ Route::prefix('admin')->name('admin.')->middleware('peran:admin')->controller(Ad
     Route::get('/dashboard', 'dashboard')->name('dashboard');
     Route::get('/analisis', 'analisis')->name('analisis');
     Route::get('/laporan', 'laporan')->name('laporan');
+    Route::post('/laporan/zip', 'zip')->name('laporan.zip');
     Route::get('/laporan/{laporan}', 'laporanLihat')->name('laporan.lihat');
     Route::get('/laporan/{laporan}/pdf', 'pdf')->name('laporan.pdf');
     Route::get('/permintaan', 'permintaan')->name('permintaan');

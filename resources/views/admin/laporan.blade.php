@@ -12,12 +12,21 @@
         <noscript><x-button type="submit" variant="secondary">Terapkan</x-button></noscript>
     </form>
 
+    <form id="zip" method="post" action="{{ route('admin.laporan.zip') }}" data-download class="flex flex-wrap items-center justify-between gap-3">
+        @csrf
+        <label class="flex h-11 cursor-pointer items-center gap-3 text-sm font-semibold">
+            <input type="checkbox" data-pilih-semua class="size-5 accent-primary">Pilih semua di halaman ini
+        </label>
+        <x-button type="submit" variant="secondary" data-unduh-zip><x-icon name="download" class="size-4" />Unduh ZIP</x-button>
+    </form>
+
     <x-table>
         <x-slot:head>
-            <th>Mahasiswa</th><th>Konselor</th><th>Tanggal sesi</th><th>Kategori</th><th>Urgensi</th><th>Dikirim</th><th class="text-right">Aksi</th>
+            <th><span class="sr-only">Pilih</span></th><th>Mahasiswa</th><th>Konselor</th><th>Tanggal sesi</th><th>Kategori</th><th>Urgensi</th><th>Dikirim</th><th class="text-right">Aksi</th>
         </x-slot:head>
         @forelse ($daftar as $l)
             <tr>
+                <td><input type="checkbox" name="laporan[]" value="{{ $l->id }}" form="zip" data-pilih class="size-5 accent-primary" aria-label="Pilih laporan {{ $l->registrasi->mahasiswa->nama }}"></td>
                 <td><x-person :name="$l->registrasi->mahasiswa->nama" :meta="$l->registrasi->mahasiswa->nim" /></td>
                 <td>{{ $l->registrasi->slot->konselor->pengguna->nama }}</td>
                 <td>{{ $l->registrasi->slot->mulai->translatedFormat('j M Y') }}</td>
@@ -27,7 +36,7 @@
                 <td class="text-right"><x-button variant="ghost" :href="route('admin.laporan.lihat', $l)">Lihat</x-button></td>
             </tr>
         @empty
-            <tr><td colspan="7" class="text-center text-text-secondary">Tidak ada laporan yang cocok.</td></tr>
+            <tr><td colspan="8" class="text-center text-text-secondary">Tidak ada laporan yang cocok.</td></tr>
         @endforelse
     </x-table>
     {{ $daftar->links() }}

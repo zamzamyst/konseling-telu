@@ -38,7 +38,7 @@ document.querySelectorAll('[data-count]').forEach((el) => {
 // Tombol kirim menampilkan status memproses agar tidak ditekan dua kali
 document.addEventListener('submit', (e) => {
     const form = e.target;
-    if (form.method.toLowerCase() === 'get') return;
+    if (form.method.toLowerCase() === 'get' || form.matches('[data-download]')) return; // unduhan tidak memuat ulang halaman
     const button = e.submitter ?? form.querySelector('[type="submit"]');
     if (!button || button.dataset.busy !== undefined) return;
     // Tidak di-disable agar nilai name=aksi tetap terkirim; cukup ditandai sibuk
@@ -127,4 +127,21 @@ if (guard) {
         dialog.close(); // ditutup dulu agar pesan isian wajib dari peramban terlihat
         guard.requestSubmit(guard.querySelector('[value="draf"]'));
     });
+}
+
+// Pilih banyak laporan untuk diunduh sebagai ZIP
+const pilihSemua = document.querySelector('[data-pilih-semua]');
+if (pilihSemua) {
+    const pilihan = [...document.querySelectorAll('[data-pilih]')];
+    const tombol = document.querySelector('[data-unduh-zip]');
+    const segarkan = () => {
+        const n = pilihan.filter((c) => c.checked).length;
+        tombol.disabled = n === 0;
+        tombol.classList.toggle('opacity-50', n === 0);
+        pilihSemua.checked = n > 0 && n === pilihan.length;
+        pilihSemua.indeterminate = n > 0 && n < pilihan.length;
+    };
+    pilihSemua.addEventListener('change', () => { pilihan.forEach((c) => { c.checked = pilihSemua.checked; }); segarkan(); });
+    pilihan.forEach((c) => c.addEventListener('change', segarkan));
+    segarkan();
 }

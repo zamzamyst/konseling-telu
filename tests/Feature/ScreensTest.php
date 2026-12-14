@@ -149,6 +149,23 @@ class ScreensTest extends TestCase
         $this->get("/admin/laporan/{$draf->id}")->assertNotFound();
     }
 
+    public function test_admin_downloads_selected_reports_as_zip(): void
+    {
+        $ids = LaporanKonseling::sudahDikirim()->take(2)->pluck('id')->all();
+        $draf = LaporanKonseling::berstatus('Draf')->value('id');
+
+        $res = $this->actingAs($this->admin())->post('/admin/laporan/zip', ['laporan' => [...$ids, $draf]])->assertOk()->assertDownload();
+        $zip = new \ZipArchive;
+        $this->assertTrue($zip->open($res->baseResponse->getFile()->getPathname()));
+        $this->assertSame(2, $zip->numFiles); // draf tidak ikut
+        $this->assertStringStartsWith('%PDF', $zip->getFromIndex(0));
+        $this->assertLessThan(150_000, strlen($zip->getFromIndex(0)), '20 PDF harus muat di batas respons Vercel');
+        $zip->close();
+
+        $this->post('/admin/laporan/zip', [])->assertSessionHasErrors('laporan');
+        $this->actingAs($this->konselor())->post('/admin/laporan/zip', ['laporan' => $ids])->assertForbidden();
+    }
+
     public function test_admin_report_list_filters_by_counselor_and_sorts_by_last_sent(): void
     {
         $konselor = $this->konselor()->konselor;

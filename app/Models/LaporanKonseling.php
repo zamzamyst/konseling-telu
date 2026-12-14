@@ -79,11 +79,20 @@ class LaporanKonseling extends Model
     // Unduhan PDF hasil konseling (FR-08); hanya admin, dicatat di audit log
     public function unduhPdf()
     {
+        return $this->buatPdf()->download($this->namaPdf());
+    }
+
+    public function buatPdf()
+    {
         AuditLog::catat('unduh_pdf', 'laporan_konseling', $this->id);
 
-        return Pdf::loadView('pdf.hasil', ['laporan' => $this, 'r' => $this->untukTampilan()])
-            ->setPaper('a4')
-            ->download('hasil-konseling-'.$this->registrasi->mahasiswa->nim.'-'.$this->id.'.pdf');
+        // Subset font: tanpa ini tiap PDF ~800 KB dan ZIP melewati batas respons Vercel (4,5 MB)
+        return Pdf::loadView('pdf.hasil', ['laporan' => $this, 'r' => $this->untukTampilan()])->setPaper('a4')->setOption('isFontSubsettingEnabled', true);
+    }
+
+    public function namaPdf(): string
+    {
+        return 'hasil-konseling-'.$this->registrasi->mahasiswa->nim.'-'.$this->id.'.pdf';
     }
 
     public function untukTampilan(): array

@@ -2,7 +2,7 @@
 @php
     $statusBadge = ['terjadwal' => ['info', 'Terjadwal'], 'selesai' => ['success', 'Selesai'], 'dibatalkan' => ['neutral', 'Dibatalkan']];
     $hitung = fn ($s) => $semua->filter(fn ($r) => $r->statusSesi() === $s)->count();
-    $tabs = [null => 'Semua ('.$semua->count().')', 'terjadwal' => 'Terjadwal ('.$hitung('terjadwal').')', 'selesai' => 'Selesai ('.$hitung('selesai').')', 'dibatalkan' => 'Dibatalkan ('.$hitung('dibatalkan').')'];
+    $tabs = [null => 'Semua ('.$semua->count().')', 'terjadwal' => 'Mendatang ('.$hitung('terjadwal').')', 'selesai' => 'Selesai ('.$hitung('selesai').')', 'dibatalkan' => 'Dibatalkan ('.$hitung('dibatalkan').')'];
 @endphp
 <x-layouts.app title="Riwayat Konseling" role="mahasiswa" active="riwayat">
     <x-page-header title="Riwayat Konseling" subtitle="Semua sesi Anda. Untuk sesi yang sudah selesai, Anda dapat meminta hasil konseling ke admin." />
