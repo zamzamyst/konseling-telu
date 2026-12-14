@@ -43,11 +43,11 @@
 
                 <div class="relative flex flex-wrap items-center justify-between gap-4">
                     @if ($sesi->bisaDibatalkan())
-                        <p class="max-w-[46ch] text-xs leading-relaxed text-text-on-primary/75">Bisa dibatalkan sampai {{ $sesi->batasPembatalan()->translatedFormat('l, j F \p\u\k\u\l H.i') }} WIB (sehari sebelum sesi).</p>
+                        <p class="max-w-[46ch] text-xs leading-relaxed text-text-on-primary/75">Batas pembatalan: {{ $sesi->batasPembatalan()->translatedFormat('l, j F \p\u\k\u\l H.i') }} WIB (sehari sebelum sesi).</p>
                     @endif
                     <div class="ml-auto flex flex-wrap gap-3">
                         @if ($sesi->bisaDibatalkan())
-                            <x-button variant="outline-light" :href="route('mahasiswa.riwayat', ['batal' => $sesi->id])">Batalkan sesi</x-button>
+                            <x-button variant="light" class="text-danger!" :href="route('mahasiswa.riwayat', ['batal' => $sesi->id])">Batalkan sesi</x-button>
                         @endif
                         <x-button variant="light" :href="route('mahasiswa.riwayat')" arrow>Lihat riwayat</x-button>
                     </div>

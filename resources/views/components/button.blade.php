@@ -8,6 +8,7 @@
             'primary' => 'bg-primary text-text-on-primary shadow-primary hover:bg-primary-hover hover:shadow-primary-strong',
             'secondary' => 'bg-primary-subtle text-primary ring-1 ring-inset ring-primary-border hover:bg-surface',
             'ghost' => 'bg-surface/60 text-text-secondary ring-1 ring-inset ring-border-strong hover:bg-surface hover:text-text',
+            'danger' => 'bg-danger text-white hover:brightness-90',
             'light' => 'bg-surface text-primary shadow-float hover:bg-primary-subtle',
             'outline-light' => 'text-text-on-primary/85 ring-1 ring-inset ring-white/30 hover:bg-white/10 hover:text-text-on-primary',
             'disabled' => 'cursor-not-allowed bg-surface-muted text-text-disabled active:scale-100',

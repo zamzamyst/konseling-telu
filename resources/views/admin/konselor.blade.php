@@ -12,14 +12,22 @@
             @foreach ($daftar as $k)
                 <tr>
                     <td><x-person :name="$k->pengguna->nama" :meta="$k->pengguna->email" /></td>
-                    <td>{{ $k->kategoriKeluhan->pluck('nama')->join(', ') ?: '—' }}</td>
+                    <td class="min-w-60 whitespace-normal!">
+                    @if ($k->kategoriKeluhan->isEmpty())
+                        —
+                    @else
+                        <ul class="list-disc space-y-1 pl-4 text-left">
+                            @foreach ($k->kategoriKeluhan as $kategori)<li>{{ $kategori->nama }}</li>@endforeach
+                        </ul>
+                    @endif
+                </td>
                     <td>{{ $k->slot_aktif }}</td>
                     <td><x-badge :tone="$k->aktif ? 'success' : 'neutral'">{{ $k->aktif ? 'Aktif' : 'Nonaktif' }}</x-badge></td>
                     <td class="text-right text-[13px] font-semibold">
                         <form method="post" action="{{ route('admin.konselor.status', $k) }}" class="inline-flex items-center gap-3">
                             @csrf
                             @if ($k->aktif)
-                                <a href="{{ route('admin.konselor.ubah', $k) }}" class="-my-3 inline-block py-3 leading-5 text-primary">Ubah</a>
+                                <a href="{{ route('admin.konselor.ubah', $k) }}" class="-my-3 inline-block py-3 leading-5 text-primary">Edit</a>
                                 <button type="submit" class="-my-3 py-3 text-text-secondary">Nonaktifkan</button>
                             @else
                                 <button type="submit" class="-my-3 inline-block py-3 leading-5 text-primary">Aktifkan</button>

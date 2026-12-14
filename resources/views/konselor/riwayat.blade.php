@@ -10,7 +10,7 @@
 
     <x-table>
         <x-slot:head>
-            <th>Mahasiswa</th><th>Tanggal sesi</th><th>Kategori</th><th>Urgensi</th><th>Status</th><th>Diperbarui</th><th class="text-right">Aksi</th>
+            <th>Mahasiswa</th><th>Tanggal sesi</th><th>Kategori</th><th>Urgensi</th><th>Status</th><th class="text-right">Aksi</th>
         </x-slot:head>
         @forelse ($daftar as $l)
             <tr>
@@ -19,7 +19,6 @@
                 <td>{{ $l->kategoriKeluhan->nama }}</td>
                 <td><x-urgency-badge :level="$l->tingkatUrgensi->nama" /></td>
                 <td><x-report-status :status="$l->terkirim() ? 'Diajukan' : 'Draf'" /></td>
-                <td>{{ $l->updated_at->translatedFormat('j M Y') }}</td>
                 <td class="text-right">
                     @if (! $l->terkirim())
                         <x-button variant="secondary" :href="route('konselor.laporan', $l->registrasi)">Lanjutkan</x-button>
@@ -29,7 +28,7 @@
                 </td>
             </tr>
         @empty
-            <tr><td colspan="7" class="text-center text-text-secondary">Belum ada laporan pada kategori ini.</td></tr>
+            <tr><td colspan="6" class="text-center text-text-secondary">Belum ada laporan pada kategori ini.</td></tr>
         @endforelse
     </x-table>
     {{ $daftar->links() }}

@@ -1,6 +1,5 @@
 {{-- Figma: Mahasiswa / Riwayat Konseling (8:232) + state Batalkan Sesi (9:581) --}}
 @php
-    $statusBadge = ['terjadwal' => ['info', 'Terjadwal'], 'selesai' => ['success', 'Selesai'], 'dibatalkan' => ['neutral', 'Dibatalkan']];
     $hitung = fn ($s) => $semua->filter(fn ($r) => $r->statusSesi() === $s)->count();
     $tabs = ['terjadwal' => 'Mendatang ('.$hitung('terjadwal').')', 'selesai' => 'Selesai ('.$hitung('selesai').')', 'dibatalkan' => 'Dibatalkan ('.$hitung('dibatalkan').')'];
 @endphp
@@ -11,7 +10,7 @@
 
     <x-table>
         <x-slot:head>
-            <th>Tanggal sesi</th><th>Konselor</th><th>Layanan</th><th>Lokasi</th><th>Status sesi</th><th class="text-right">Aksi</th>
+            <th>Tanggal sesi</th><th>Konselor</th><th>Layanan</th><th>Lokasi</th><th class="text-right">Aksi</th>
         </x-slot:head>
         @forelse ($daftar as $r)
             @php $status = $r->statusSesi(); @endphp
@@ -20,18 +19,17 @@
                 <td>{{ $r->slot->konselor->pengguna->nama }}</td>
                 <td>{{ $r->jenisLayanan->nama }}</td>
                 <td><x-lokasi :sesi="$r" /></td>
-                <td><x-badge :tone="$statusBadge[$status][0]">{{ $statusBadge[$status][1] }}</x-badge></td>
                 <td class="text-right">
                     @if ($status === 'terjadwal')
                         <div class="inline-flex flex-col items-end gap-1.5">
-                            <div class="inline-flex flex-wrap justify-end gap-2">
+                            <div class="inline-flex justify-end gap-2">
                                 <x-button variant="ghost" :href="route('mahasiswa.sesi', $r)">Lihat</x-button>
                                 @if ($r->bisaDibatalkan())
-                                    <x-button variant="ghost" :href="route('mahasiswa.riwayat', ['batal' => $r->id])">Batalkan</x-button>
+                                    <x-button variant="danger" :href="route('mahasiswa.riwayat', ['batal' => $r->id])">Batalkan</x-button>
                                 @endif
                             </div>
                             @if ($r->bisaDibatalkan())
-                                <span class="text-[11px] text-text-secondary">Batas: {{ $r->batasPembatalan()->translatedFormat('j M Y, H.i') }}</span>
+                                <span class="text-[11px] text-text-secondary">Batas pembatalan: {{ $r->batasPembatalan()->translatedFormat('j M Y, H.i') }}</span>
                             @endif
                         </div>
                     @elseif ($status === 'selesai' && ! $r->laporan?->terkirim())
@@ -55,7 +53,7 @@
                 </td>
             </tr>
         @empty
-            <tr><td colspan="6" class="text-center text-text-secondary">Belum ada sesi pada kategori ini.</td></tr>
+            <tr><td colspan="5" class="text-center text-text-secondary">Belum ada sesi pada kategori ini.</td></tr>
         @endforelse
     </x-table>
     {{ $daftar->links() }}
@@ -87,7 +85,7 @@
                 <form method="post" action="{{ route('mahasiswa.batalkan', $batal) }}" class="mt-4 flex justify-end gap-3">
                     @csrf
                     <x-button variant="ghost" :href="route('mahasiswa.riwayat')">Kembali</x-button>
-                    <x-button type="submit">Ya, Batalkan</x-button>
+                    <x-button type="submit" variant="danger">Ya, Batalkan</x-button>
                 </form>
             </x-modal>
         @endif

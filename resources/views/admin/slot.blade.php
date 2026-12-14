@@ -18,7 +18,7 @@
                 @forelse ($slots as $s)
                     @php $status = $s->registrasiAktif ? ['info', 'Terisi'] : ($s->aktif ? ['success', 'Tersedia'] : ['neutral', 'Nonaktif']); @endphp
                     <tr>
-                        <td>{{ preg_replace('/,.*$/', '', $s->konselor->pengguna->nama) }}</td>
+                        <td>{{ $s->konselor->pengguna->nama }}</td>
                         <td>{{ $s->mulai->translatedFormat('D, j M') }}</td>
                         <td>{{ $s->mulai->format('H.i') }}–{{ $s->selesai->format('H.i') }}</td>
                         <td><x-badge :tone="$status[0]">{{ $status[1] }}</x-badge></td>
@@ -30,7 +30,7 @@
                                 <form method="post" action="{{ route('admin.slot.status', $s) }}" class="inline-flex items-center gap-3">
                                     @csrf
                                     @if ($s->aktif)
-                                        <a href="{{ route('admin.slot.ubah', $s) }}" class="-my-3 inline-block py-3 leading-5 text-primary">Ubah</a>
+                                        <a href="{{ route('admin.slot.ubah', $s) }}" class="-my-3 inline-block py-3 leading-5 text-primary">Edit</a>
                                         <button type="submit" class="-my-3 py-3 text-text-secondary">Nonaktifkan</button>
                                     @else
                                         <button type="submit" class="-my-3 inline-block py-3 leading-5 text-primary">Aktifkan</button>

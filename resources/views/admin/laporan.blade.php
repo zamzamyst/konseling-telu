@@ -28,7 +28,7 @@
             <tr>
                 <td><input type="checkbox" name="laporan[]" value="{{ $l->id }}" form="zip" data-pilih class="size-5 accent-primary" aria-label="Pilih laporan {{ $l->registrasi->mahasiswa->nama }}"></td>
                 <td><x-person :name="$l->registrasi->mahasiswa->nama" :meta="$l->registrasi->mahasiswa->nim" /></td>
-                <td>{{ preg_replace('/,.*$/', '', $l->registrasi->slot->konselor->pengguna->nama) }}</td>
+                <td>{{ $l->registrasi->slot->konselor->pengguna->nama }}</td>
                 <td>{{ $l->registrasi->slot->mulai->translatedFormat('j M Y') }}</td>
                 <td>{{ $l->kategoriKeluhan->nama }}</td>
                 <td><x-urgency-badge :level="$l->tingkatUrgensi->nama" /></td>

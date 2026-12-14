@@ -21,8 +21,8 @@
         </dl>
         @if ($sesi->bisaDibatalkan())
             <div class="flex flex-wrap items-center justify-between gap-3">
-                <p class="text-xs text-text-secondary">Bisa dibatalkan sampai {{ $sesi->batasPembatalan()->translatedFormat('l, j M Y, H.i') }} WIB.</p>
-                <x-button variant="ghost" :href="route('mahasiswa.riwayat', ['batal' => $sesi->id])">Batalkan sesi</x-button>
+                <p class="text-xs text-text-secondary">Batas pembatalan: {{ $sesi->batasPembatalan()->translatedFormat('l, j M Y, H.i') }} WIB.</p>
+                <x-button variant="danger" :href="route('mahasiswa.riwayat', ['batal' => $sesi->id])">Batalkan sesi</x-button>
             </div>
         @endif
     </x-card>

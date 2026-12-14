@@ -1,4 +1,4 @@
-@php $judul = $edit ? 'Ubah Konselor' : 'Tambah Konselor'; @endphp
+@php $judul = $edit ? 'Edit Konselor' : 'Tambah Konselor'; @endphp
 <x-layouts.app :title="$judul" role="admin" active="konselor">
     <x-page-header :title="$judul" subtitle="Konselor masuk lewat SSO Microsoft dengan email kampus yang didaftarkan.">
         <x-slot:breadcrumb><x-back :href="route('admin.konselor')" /></x-slot:breadcrumb>

@@ -473,7 +473,7 @@ class ScreensTest extends TestCase
         $this->get('/admin/slot')->assertSee(route('admin.slot.baru'), false)->assertDontSee('name="jam_mulai"', false);
         $this->get('/admin/konselor')->assertSee(route('admin.konselor.ubah', $konselor), false)->assertDontSee('name="spesialisasi[]"', false);
         $this->get('/admin/slot/baru')->assertOk()->assertSee('name="jam_mulai"', false);
-        $this->get("/admin/slot/{$slot->id}/ubah")->assertOk()->assertSee('Ubah Slot');
+        $this->get("/admin/slot/{$slot->id}/ubah")->assertOk()->assertSee('Edit Slot');
         $this->get('/admin/konselor/baru')->assertOk()->assertSee('name="spesialisasi[]"', false);
         $this->get("/admin/konselor/{$konselor->id}/ubah")->assertOk()->assertSee($konselor->pengguna->email);
         $terisi = SlotJadwal::has('registrasiAktif')->first();

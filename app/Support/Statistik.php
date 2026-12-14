@@ -55,7 +55,7 @@ final class Statistik
             ->where('s.aktif', true)->where('s.mulai', '<=', $kini)->get(['s.id', 'k.id as konselor_id', 'p.nama'])
             ->groupBy('konselor_id')
             ->map(fn ($slots) => [
-                'nama' => preg_replace('/,.*$/', '', $slots->first()->nama),
+                'nama' => $slots->first()->nama,
                 'slot' => $slots->count(),
                 'terisi' => $slots->filter(fn ($s) => $terisiIds->has($s->id))->count(),
             ])->sortBy('nama')->values()->all();

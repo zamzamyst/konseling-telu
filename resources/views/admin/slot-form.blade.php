@@ -1,7 +1,7 @@
 @php
     $konselorOpsi = $konselorList->where('aktif', true)->mapWithKeys(fn ($k) => [$k->id => $k->pengguna->nama])->all();
     $jam = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00'];
-    $judul = $edit ? 'Ubah Slot' : 'Tambah Slot';
+    $judul = $edit ? 'Edit Slot' : 'Tambah Slot';
 @endphp
 <x-layouts.app :title="$judul" role="admin" active="slot">
     <x-page-header :title="$judul" subtitle="Slot hanya untuk hari kerja (Senin–Jumat).">

@@ -39,18 +39,17 @@
         <h2 class="text-xl font-bold tracking-tight">Sesi mendatang</h2>
         <x-table>
             <x-slot:head>
-                <th>Mahasiswa</th><th>Waktu sesi</th><th>Layanan</th><th>Status</th><th class="text-right">Lokasi</th>
+                <th>Mahasiswa</th><th>Waktu sesi</th><th>Layanan</th><th class="text-right">Lokasi</th>
             </x-slot:head>
             @forelse ($mendatang as $r)
                 <tr>
                     <td><x-person :name="$r->mahasiswa->nama" :meta="$r->mahasiswa->nim" /></td>
                     <td>{{ $r->slot->mulai->translatedFormat('l, j M Y · H.i') }}–{{ $r->slot->selesai->format('H.i') }}</td>
                     <td>{{ $r->jenisLayanan->nama }}</td>
-                    <td><x-badge tone="info">Terjadwal</x-badge></td>
                     <td class="text-right">{{ $r->lokasi() }}</td>
                 </tr>
             @empty
-                <tr><td colspan="5" class="text-center text-text-secondary">Belum ada sesi mendatang.</td></tr>
+                <tr><td colspan="4" class="text-center text-text-secondary">Belum ada sesi mendatang.</td></tr>
             @endforelse
         </x-table>
     </section>
