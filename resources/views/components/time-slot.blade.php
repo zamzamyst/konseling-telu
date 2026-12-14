@@ -8,7 +8,7 @@
 @endphp
 <{{ $tag }} @if ($tag === 'a') href="{{ $href }}" @elseif ($tag === 'button') type="submit" name="slot_jadwal_id" value="{{ $value }}" @endif @if ($status === 'dipilih') aria-current="true" @endif {{ $attributes->class([
     'flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-full px-3 py-2.5 text-center transition-[transform,background-color,box-shadow] duration-200 ease-spring',
-    'bg-surface/80 ring-1 ring-inset ring-border hover:-translate-y-0.5 hover:bg-surface hover:ring-primary-border' => $status === 'tersedia',
+    'bg-surface/80 ring-1 ring-inset ring-border hover:-translate-y-0.5 hover:bg-primary-subtle hover:ring-primary-border' => $status === 'tersedia',
     'bg-primary text-text-on-primary shadow-primary' => $status === 'dipilih',
     'hatch bg-surface/30 ring-1 ring-inset ring-border' => $status === 'terisi',
     'cursor-not-allowed bg-warning-subtle/70 ring-1 ring-inset ring-warning/30' => $status === 'ditahan',
