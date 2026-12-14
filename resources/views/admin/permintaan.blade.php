@@ -14,7 +14,7 @@
                 <td>{{ $p->diajukan_pada->translatedFormat('j M Y, H.i') }}</td>
                 <td class="text-right">
                     <div class="inline-flex flex-wrap justify-end gap-2">
-                        <x-button variant="ghost" :href="route('admin.permintaan.lihat', $p)">Lihat</x-button>
+                        <x-button variant="ghost" :href="route('admin.permintaan.lihat', $p)">Lihat Riwayat</x-button>
                         @if ($reg->laporan?->terkirim())
                             <x-button variant="secondary" :href="route('admin.laporan.pdf', $reg->laporan)"><x-icon name="download" class="size-4" />Unduh PDF</x-button>
                         @else
