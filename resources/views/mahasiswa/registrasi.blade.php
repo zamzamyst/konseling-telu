@@ -11,6 +11,10 @@
 <x-layouts.app title="Registrasi Konseling" role="mahasiswa" active="registrasi">
     <x-page-header title="Registrasi Konseling" subtitle="Pilih konselor dan jadwal yang tersedia. Satu slot hanya dapat digunakan oleh satu mahasiswa." />
 
+    @foreach ($sesiSaya as $s)
+        <x-note tone="warning" icon="warning" class="text-[13px]">{{ $s->keteranganMinggu() }}</x-note>
+    @endforeach
+
     <x-card class="flex flex-col gap-5">
             <h2 class="flex items-center gap-3 text-[15px] font-semibold">
                 <span class="flex size-8 items-center justify-center rounded-full bg-primary text-sm text-text-on-primary">1</span>
@@ -77,9 +81,6 @@
                         </section>
                     @endforeach
                 </div>
-                @foreach ($sesiSaya as $s)
-                    <x-note tone="success" class="text-[13px]">{{ $s->keteranganMinggu() }}</x-note>
-                @endforeach
             @endif
         </x-card>
 
@@ -139,16 +140,15 @@
             <p class="mt-2 text-center text-xs text-text-secondary">Satu sesi per minggu. Pembatalan paling lambat sehari sebelum sesi, sebelum pukul 00.00.</p>
         </x-card>
 
-        @if ($slots->isNotEmpty())
             <x-card aria-label="Keterangan sesi">
                 <ul class="flex flex-col gap-2.5 text-xs text-text-secondary">
                     <li class="flex items-center gap-2"><span class="h-3 w-5 rounded-full bg-surface ring-1 ring-inset ring-border-strong"></span>Tersedia</li>
                     <li class="flex items-center gap-2"><span class="h-3 w-5 rounded-full bg-primary"></span>Dipilih</li>
                     <li class="flex items-center gap-2"><span class="h-3 w-5 rounded-full bg-warning-subtle ring-1 ring-inset ring-warning/30"></span>Sedang dipilih mahasiswa lain</li>
                     <li class="flex items-center gap-2"><span class="hatch h-3 w-5 rounded-full ring-1 ring-inset ring-border"></span>Terisi / Tidak dapat dipilih</li>
+                    <li class="flex items-center gap-2"><span class="h-3 w-5 rounded-full bg-success-subtle ring-1 ring-inset ring-success/50"></span>Jadwal terdaftar</li>
                 </ul>
             </x-card>
-        @endif
         </div>
     </div>
 
