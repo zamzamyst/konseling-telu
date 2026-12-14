@@ -2,7 +2,7 @@
      value: id slot, dikirim sebagai tombol submit form tahan (reservasi sementara). status ditahan = sedang dipilih mahasiswa lain --}}
 @props(['time', 'status' => 'tersedia', 'href' => null, 'value' => null])
 @php
-    $label = ['tersedia' => 'Tersedia', 'dipilih' => 'Dipilih', 'terisi' => 'Terisi', 'ditahan' => 'Sedang dipilih', 'tutup' => 'Tidak bisa'][$status];
+    $label = ['tersedia' => 'Tersedia', 'dipilih' => 'Dipilih', 'terisi' => 'Terisi', 'ditahan' => 'Sedang dipilih'][$status];
     $bisaDipilih = in_array($status, ['tersedia', 'dipilih'], true);
     $tag = ! $bisaDipilih ? 'div' : ($value !== null ? 'button' : ($href ? 'a' : 'div'));
 @endphp
@@ -12,14 +12,12 @@
     'bg-primary text-text-on-primary shadow-primary' => $status === 'dipilih',
     'hatch bg-surface/30 ring-1 ring-inset ring-border' => $status === 'terisi',
     'cursor-not-allowed bg-warning-subtle/70 ring-1 ring-inset ring-warning/30' => $status === 'ditahan',
-    'cursor-not-allowed bg-surface-muted' => $status === 'tutup',
 ]) }}>
     <span @class([
         'text-[15px] font-semibold leading-[18px] tabular-nums',
         'text-text' => $status === 'tersedia',
         'text-text-disabled line-through' => $status === 'terisi',
         'text-warning' => $status === 'ditahan',
-        'text-text-disabled' => $status === 'tutup',
     ])>{{ $time }}</span>
     <span @class([
         'text-[11px]',
@@ -27,6 +25,5 @@
         'text-text-on-primary/80' => $status === 'dipilih',
         'text-text-disabled' => $status === 'terisi',
         'text-warning' => $status === 'ditahan',
-        'text-text-disabled' => $status === 'tutup',
     ])>{{ $label }}</span>
 </{{ $tag }}>

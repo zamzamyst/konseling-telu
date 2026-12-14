@@ -34,18 +34,25 @@ class MahasiswaController extends Controller
 
         $upcoming = SlotJadwal::where('konselor_id', $konselor?->id)->where('aktif', true)->where('mulai', '>', now())
             ->with('registrasiAktif')->orderBy('mulai')->get();
-        $days = $upcoming->groupBy(fn ($s) => $s->mulai->toDateString())->keys();
-        $tanggal = $days->contains($request->query('tanggal')) ? $request->query('tanggal') : $days->first();
+        // Sesi mahasiswa mulai minggu ini: tanggalnya ditandai, hari lain di minggu itu dikunci (satu sesi per minggu)
+        $sesiSaya = $request->user()->registrasi()->where('status', 'aktif')->with('slot.konselor.pengguna')
+            ->whereHas('slot', fn ($q) => $q->where('mulai', '>=', now()->startOfWeek()))->get()
+            ->sortBy(fn ($r) => $r->slot->mulai)->values();
+        $tanggalSaya = $sesiSaya->map(fn ($r) => $r->slot->mulai->toDateString());
+        $mingguTerisi = $sesiSaya->map(fn ($r) => $r->slot->mulai->format('o-W'));
+        $days = $upcoming->map(fn ($s) => $s->mulai->toDateString())
+            ->merge($tanggalSaya->filter(fn ($d) => $d >= now()->toDateString()))->unique()->sort()->values();
+        $bebas = $days->reject(fn ($d) => $mingguTerisi->contains(Carbon::parse($d)->format('o-W')))->values();
+        $tanggal = $bebas->contains($request->query('tanggal')) ? $request->query('tanggal') : $bebas->first();
         $slots = $upcoming->filter(fn ($s) => $s->mulai->toDateString() === $tanggal)->values();
-        $sesiMinggu = $tanggal ? Registrasi::diMinggu($request->user()->id, Carbon::parse($tanggal)) : null;
         // Slot "dipilih" = slot yang kunci sementaranya masih milik mahasiswa ini (lihat tahan())
-        $dipilih = $sesiMinggu ? null : $slots->first(fn ($s) => ! $s->registrasiAktif && $s->ditahanOleh($request->user()->id));
+        $dipilih = $slots->first(fn ($s) => ! $s->registrasiAktif && $s->ditahanOleh($request->user()->id));
 
         $berhasil = session('berhasil') ? Registrasi::with('slot.konselor.pengguna')->find(session('berhasil')) : null;
         $modal = $berhasil ? 'berhasil' : (session('diambil') ? 'diambil' : ($dipilih && $request->boolean('konfirmasi') ? 'konfirmasi' : null));
         $query = ['konselor' => $konselor?->id, 'layanan' => $layanan?->id, 'tanggal' => $tanggal];
 
-        return view('mahasiswa.registrasi', compact('konselorList', 'layananList', 'konselor', 'layanan', 'days', 'tanggal', 'slots', 'dipilih', 'sesiMinggu', 'modal', 'berhasil', 'query'));
+        return view('mahasiswa.registrasi', compact('konselorList', 'layananList', 'konselor', 'layanan', 'days', 'bebas', 'tanggalSaya', 'sesiSaya', 'tanggal', 'slots', 'dipilih', 'modal', 'berhasil', 'query'));
     }
 
     // Reservasi sementara: memilih slot menguncinya selama SlotJadwal::TAHAN_MENIT untuk mahasiswa ini saja

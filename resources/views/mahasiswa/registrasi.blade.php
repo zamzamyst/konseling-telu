@@ -37,12 +37,13 @@
                     @foreach ($days as $day)
                         @php $d = \Illuminate\Support\Carbon::parse($day); @endphp
                         <x-day-chip :day="$d->translatedFormat('D')" :date="$d->day" :month="$d->translatedFormat('M')" :selected="$day === $tanggal"
+                            :state="$tanggalSaya->contains($day) ? 'terdaftar' : ($bebas->contains($day) ? null : 'tutup')"
                             :href="route('mahasiswa.registrasi', [...$query, 'tanggal' => $day])" />
                     @endforeach
                 </div>
-                @if ($sesiMinggu)
-                    <x-note tone="warning" class="text-[13px]">{{ $sesiMinggu->keteranganMinggu() }} Pilih tanggal di minggu lain.</x-note>
-                @endif
+                @foreach ($sesiSaya as $s)
+                    <x-note tone="success" class="text-[13px]">{{ $s->keteranganMinggu() }}</x-note>
+                @endforeach
                 {{-- Memilih slot = POST tahan: slot dikunci sementara untuk Anda agar tidak diambil mahasiswa lain --}}
                 <form method="post" action="{{ route('mahasiswa.tahan') }}" data-keep-scroll class="grid grid-cols-2 gap-3 sm:grid-cols-4">
                     @csrf
@@ -51,7 +52,7 @@
                     @endforeach
                     @foreach ($slots as $slot)
                         <x-time-slot :time="$slot->mulai->format('H.i')" :value="$slot->id"
-                            :status="$slot->registrasiAktif ? 'terisi' : ($sesiMinggu ? 'tutup' : ($dipilih?->id === $slot->id ? 'dipilih' : ($slot->ditahanOrangLain(auth()->id()) ? 'ditahan' : 'tersedia')))" />
+                            :status="$slot->registrasiAktif ? 'terisi' : ($dipilih?->id === $slot->id ? 'dipilih' : ($slot->ditahanOrangLain(auth()->id()) ? 'ditahan' : 'tersedia'))" />
                     @endforeach
                 </form>
                 <ul class="flex flex-wrap gap-x-5 gap-y-2 text-xs text-text-secondary">

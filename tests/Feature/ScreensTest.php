@@ -383,7 +383,10 @@ class ScreensTest extends TestCase
         // Hari dan konselor lain di minggu yang sama ditolak, baik saat memilih maupun mendaftar
         $daftar($jumat)->assertSessionHasErrors('slot');
         $this->post('/mahasiswa/registrasi/tahan', ['slot_jadwal_id' => $jumat->id])->assertSessionHasErrors('slot');
-        $this->get('/mahasiswa/registrasi?konselor=2&tanggal=2027-03-05')->assertSee('Satu minggu hanya untuk satu sesi')->assertDontSee('name="slot_jadwal_id" value="'.$jumat->id.'"', false);
+        $this->get('/mahasiswa/registrasi?konselor=2&tanggal=2027-03-05')->assertSee('Satu minggu hanya untuk satu sesi')
+            ->assertViewHas('tanggal', '2027-03-08') // diarahkan ke minggu yang kosong
+            ->assertViewHas('bebas', fn ($b) => ! $b->contains('2027-03-05'))
+            ->assertDontSee('name="slot_jadwal_id" value="'.$jumat->id.'"', false);
         $this->assertFalse($jumat->registrasiAktif()->exists());
         // Senin minggu berikutnya sudah boleh
         $daftar($senin)->assertSessionHas('berhasil');

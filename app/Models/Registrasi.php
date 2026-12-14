@@ -50,7 +50,7 @@ class Registrasi extends Model
 
     public function keteranganMinggu(): string
     {
-        return 'Anda sudah punya sesi di minggu ini: '.$this->slot->mulai->translatedFormat('l, j M Y').' dengan '.$this->slot->konselor->pengguna->nama.'. Satu minggu hanya untuk satu sesi.';
+        return 'Anda sudah terdaftar '.$this->slot->mulai->translatedFormat('l, j M Y').' dengan '.$this->slot->konselor->pengguna->nama.'. Satu minggu hanya untuk satu sesi.';
     }
 
     // Aturan mitra: batal sebelum pukul 00.00 di hari konseling
