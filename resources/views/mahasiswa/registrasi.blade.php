@@ -102,14 +102,19 @@
                             :status="$slot->registrasiAktif ? 'terisi' : ($dipilih?->id === $slot->id ? 'dipilih' : ($slot->ditahanOrangLain(auth()->id()) ? 'ditahan' : 'tersedia'))" />
                     @endforeach
                 </form>
+            @endif
+        </x-card>
+
+        @if ($slots->isNotEmpty())
+            <x-card aria-label="Keterangan sesi">
                 <ul class="flex flex-wrap gap-x-5 gap-y-2 text-xs text-text-secondary">
                     <li class="flex items-center gap-2"><span class="h-3 w-5 rounded-full bg-surface ring-1 ring-inset ring-border-strong"></span>Tersedia</li>
                     <li class="flex items-center gap-2"><span class="h-3 w-5 rounded-full bg-primary"></span>Dipilih</li>
                     <li class="flex items-center gap-2"><span class="h-3 w-5 rounded-full bg-warning-subtle ring-1 ring-inset ring-warning/30"></span>Sedang dipilih mahasiswa lain</li>
-                    <li class="flex items-center gap-2"><span class="hatch h-3 w-5 rounded-full ring-1 ring-inset ring-border"></span>Terisi (tidak dapat dipilih)</li>
+                    <li class="flex items-center gap-2"><span class="hatch h-3 w-5 rounded-full ring-1 ring-inset ring-border"></span>Terisi / Tidak dapat dipilih</li>
                 </ul>
-            @endif
-        </x-card>
+            </x-card>
+        @endif
         </div>
 
         <x-card tone="ivory" class="flex flex-col gap-1 lg:sticky! lg:top-8">
