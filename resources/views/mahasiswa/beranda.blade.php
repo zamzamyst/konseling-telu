@@ -49,7 +49,7 @@
                         @if ($sesi->bisaDibatalkan())
                             <x-button variant="light" class="text-danger!" :href="route('mahasiswa.riwayat', ['batal' => $sesi->id])">Batalkan sesi</x-button>
                         @endif
-                        <x-button variant="light" :href="route('mahasiswa.riwayat')" arrow>Lihat riwayat</x-button>
+                        <x-button variant="light" :href="route('mahasiswa.sesi', $sesi)" arrow>Lihat Detail</x-button>
                     </div>
                 </div>
             </x-card>
@@ -64,17 +64,17 @@
         @endif
 
         <div class="flex flex-col gap-5">
-            <x-card class="flex flex-col gap-4">
-                <h2 class="text-sm font-medium text-text-secondary">Alur konseling</h2>
+            <x-card tone="solid" class="flex flex-col gap-5">
+                <h2 class="border-b border-border pb-3 text-base font-bold">Alur konseling</h2>
                 <ol class="flex flex-col">
                     @foreach ([
                         ['Daftar jadwal', 'Pilih konselor dan slot yang tersedia.'],
                         ['Ikuti sesi', 'Datang ke Ruang Konseling sesuai jadwal.'],
                         ['Minta hasil', 'Ajukan permintaan di Riwayat; admin mengirimkan hasilnya.'],
                     ] as $i => [$step, $desc])
-                        <li class="relative flex gap-3 pb-5 last:pb-0 [&:not(:last-child)]:before:absolute [&:not(:last-child)]:before:top-8 [&:not(:last-child)]:before:bottom-1 [&:not(:last-child)]:before:left-[15px] [&:not(:last-child)]:before:w-px [&:not(:last-child)]:before:bg-linear-to-b [&:not(:last-child)]:before:from-primary/50 [&:not(:last-child)]:before:to-transparent">
-                            <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-text-on-primary">{{ $i + 1 }}</span>
-                            <span class="flex flex-col pt-1">
+                        <li class="relative flex gap-3 pb-5 last:pb-0 [&:not(:last-child)]:before:absolute [&:not(:last-child)]:before:top-7 [&:not(:last-child)]:before:bottom-1 [&:not(:last-child)]:before:left-[11px] [&:not(:last-child)]:before:w-px [&:not(:last-child)]:before:bg-border-strong">
+                            <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-text-on-primary">{{ $i + 1 }}</span>
+                            <span class="flex flex-col">
                                 <span class="text-[13px] font-semibold">{{ $step }}</span>
                                 <span class="text-xs text-text-secondary">{{ $desc }}</span>
                             </span>

@@ -455,6 +455,7 @@ class ScreensTest extends TestCase
         $this->actingAs($this->mahasiswa())->get('/mahasiswa/riwayat?status=terjadwal')->assertOk()
             ->assertSee(route('mahasiswa.sesi', $reg), false)->assertSee(route('mahasiswa.rapat', $reg), false)->assertSee('Link Ms. Teams');
         $this->get("/mahasiswa/riwayat/{$reg->id}")->assertOk()->assertSee('Link Ms. Teams');
+        $this->get('/mahasiswa')->assertSee('Lihat Detail')->assertSee('/mahasiswa/riwayat/', false);
         $this->get("/mahasiswa/riwayat/{$reg->id}/rapat")->assertOk()->assertSee('Simulasi');
 
         $reg->update(['jenis_layanan_id' => $id('Luring')]);
