@@ -25,8 +25,8 @@
                 </div>
             </x-card>
 
-            <x-card class="flex flex-col gap-2">
-                <h2 class="text-sm font-medium text-text-secondary">Detail sesi</h2>
+            <x-card class="flex flex-col gap-3">
+                <h2 class="text-base font-bold">Detail sesi</h2>
                 <dl class="divide-y divide-border">
                     @foreach ([
                         'Tanggal' => $r->slot->mulai->translatedFormat('l, j F Y'),
@@ -44,8 +44,8 @@
             </x-card>
         </div>
 
-        <x-card tone="solid" class="flex flex-col gap-4">
-            <h2 class="text-sm font-medium text-text-secondary">Perjalanan sesi</h2>
+        <x-card tone="solid" class="flex flex-col gap-5">
+            <h2 class="border-b border-border pb-3 text-base font-bold">Log Aktivitas</h2>
             <ol class="flex flex-col">
                 @foreach ($tahap as [$judul, $ket, $selesai])
                     <li class="relative flex gap-3 pb-5 last:pb-0 [&:not(:last-child)]:before:absolute [&:not(:last-child)]:before:top-7 [&:not(:last-child)]:before:bottom-1 [&:not(:last-child)]:before:left-[11px] [&:not(:last-child)]:before:w-px [&:not(:last-child)]:before:bg-border-strong">

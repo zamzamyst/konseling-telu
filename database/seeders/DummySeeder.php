@@ -115,8 +115,16 @@ class DummySeeder extends Seeder
             $used[] = $nim;
             $rows[] = [$this->f->firstName().' '.$this->f->lastName(), $nim];
         }
+        // Email memakai nama; nama kembar diberi angka urut agar tetap unik
+        $pakai = [];
+        foreach ($rows as &$r) {
+            $alamat = preg_replace('/[^a-z]/', '', strtolower($r[0]));
+            $ke = $pakai[$alamat] = ($pakai[$alamat] ?? 0) + 1;
+            $r[2] = $alamat.($ke > 1 ? $ke : '').'@student.telkomuniversity.ac.id';
+        }
+        unset($r);
         DB::table('pengguna')->insert(array_map(fn ($r) => [
-            'nama' => $r[0], 'email' => "$r[1]@student.telkomuniversity.ac.id", 'peran' => 'mahasiswa', 'nim' => $r[1], 'sso_subject' => $this->f->uuid(),
+            'nama' => $r[0], 'email' => $r[2], 'peran' => 'mahasiswa', 'nim' => $r[1], 'sso_subject' => $this->f->uuid(),
         ] + $ts, $rows));
         $mahasiswa = DB::table('pengguna')->where('peran', 'mahasiswa')->pluck('id')->all();
 

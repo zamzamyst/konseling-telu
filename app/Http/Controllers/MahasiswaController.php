@@ -123,8 +123,8 @@ class MahasiswaController extends Controller
     {
         $semua = $request->user()->registrasi()->with('slot.konselor.pengguna', 'jenisLayanan', 'permintaanHasil', 'laporan.statusLaporan')->get()
             ->sortByDesc(fn ($r) => $r->slot->mulai)->values();
-        $tab = in_array($request->query('status'), ['terjadwal', 'selesai', 'dibatalkan'], true) ? $request->query('status') : null;
-        $daftar = ($tab ? $semua->filter(fn ($r) => $r->statusSesi() === $tab) : $semua)->halaman();
+        $tab = in_array($request->query('status'), ['selesai', 'dibatalkan'], true) ? $request->query('status') : 'terjadwal';
+        $daftar = $semua->filter(fn ($r) => $r->statusSesi() === $tab)->halaman();
         $batal = $semua->first(fn ($r) => $r->id === (int) $request->query('batal') && $r->bisaDibatalkan());
 
         return view('mahasiswa.riwayat', compact('semua', 'daftar', 'tab', 'batal'));
@@ -167,6 +167,6 @@ class MahasiswaController extends Controller
             AuditLog::catat('minta_hasil', 'registrasi', $registrasi->id);
         }
 
-        return redirect()->route('mahasiswa.riwayat')->with('status', 'Permintaan terkirim. Admin Layanan Konseling akan menghubungi Anda.');
+        return redirect()->route('mahasiswa.riwayat', ['status' => 'selesai'])->with('status', 'Permintaan terkirim. Admin Layanan Konseling akan menghubungi Anda.');
     }
 }

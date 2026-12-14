@@ -48,9 +48,13 @@ Route::prefix('admin')->name('admin.')->middleware('peran:admin')->controller(Ad
     Route::get('/permintaan', 'permintaan')->name('permintaan');
     Route::get('/permintaan/{permintaan}', 'permintaanLihat')->name('permintaan.lihat');
     Route::get('/slot', 'slot')->name('slot');
+    Route::get('/slot/baru', 'slotForm')->name('slot.baru');
+    Route::get('/slot/{slot}/ubah', 'slotForm')->name('slot.ubah');
     Route::post('/slot/{slot?}', 'slotSimpan')->name('slot.simpan');
     Route::post('/slot/{slot}/status', 'slotStatus')->name('slot.status');
     Route::get('/konselor', 'konselor')->name('konselor');
+    Route::get('/konselor/baru', 'konselorForm')->name('konselor.baru');
+    Route::get('/konselor/{konselor}/ubah', 'konselorForm')->name('konselor.ubah');
     Route::post('/konselor/{konselor?}', 'konselorSimpan')->name('konselor.simpan');
     Route::post('/konselor/{konselor}/status', 'konselorStatus')->name('konselor.status');
     Route::get('/master-data', 'master')->name('master');

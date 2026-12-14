@@ -142,7 +142,7 @@ class ScreensTest extends TestCase
         $this->post("/mahasiswa/riwayat/{$reg->id}/minta-hasil")->assertSessionHas('status');
         $this->assertSame(1, \App\Models\PermintaanHasil::count());
         $this->assertSame(1, \App\Models\AuditLog::where('aksi', 'minta_hasil')->count());
-        $this->get('/mahasiswa/riwayat')->assertSee('Permintaan terkirim');
+        $this->get('/mahasiswa/riwayat?status=selesai')->assertSee('Permintaan terkirim');
 
         // Laporan belum dikirim: tidak bisa diminta dan tidak tampil di admin
         $laporan->update(['status_laporan_id' => \App\Models\StatusLaporan::where('nama', 'Draf')->value('id')]);
@@ -463,6 +463,24 @@ class ScreensTest extends TestCase
 
         $lain = Registrasi::where('mahasiswa_id', '!=', $this->mahasiswa()->id)->first();
         $this->get("/mahasiswa/riwayat/{$lain->id}")->assertNotFound();
+    }
+
+    public function test_slot_and_counselor_forms_have_their_own_pages(): void
+    {
+        $slot = SlotJadwal::doesntHave('registrasiAktif')->where('mulai', '>', now())->first();
+        $konselor = $this->konselor()->konselor;
+        $this->actingAs($this->admin());
+        $this->get('/admin/slot')->assertSee(route('admin.slot.baru'), false)->assertDontSee('name="jam_mulai"', false);
+        $this->get('/admin/konselor')->assertSee(route('admin.konselor.ubah', $konselor), false)->assertDontSee('name="spesialisasi[]"', false);
+        $this->get('/admin/slot/baru')->assertOk()->assertSee('name="jam_mulai"', false);
+        $this->get("/admin/slot/{$slot->id}/ubah")->assertOk()->assertSee('Ubah Slot');
+        $this->get('/admin/konselor/baru')->assertOk()->assertSee('name="spesialisasi[]"', false);
+        $this->get("/admin/konselor/{$konselor->id}/ubah")->assertOk()->assertSee($konselor->pengguna->email);
+        $terisi = SlotJadwal::has('registrasiAktif')->first();
+        $this->get("/admin/slot/{$terisi->id}/ubah")->assertForbidden();
+        // Riwayat mahasiswa: tanpa tab Semua, bawaan Mendatang
+        $this->actingAs($this->mahasiswa())->get('/mahasiswa/riwayat')->assertViewHas('tab', 'terjadwal')->assertDontSee('Semua (');
+        $this->assertSame('rizkypratama@student.telkomuniversity.ac.id', $this->mahasiswa()->email);
     }
 
     public function test_admin_slot_overlap_is_rejected(): void

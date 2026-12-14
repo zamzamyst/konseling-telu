@@ -2,10 +2,10 @@
 @php
     $statusBadge = ['terjadwal' => ['info', 'Terjadwal'], 'selesai' => ['success', 'Selesai'], 'dibatalkan' => ['neutral', 'Dibatalkan']];
     $hitung = fn ($s) => $semua->filter(fn ($r) => $r->statusSesi() === $s)->count();
-    $tabs = [null => 'Semua ('.$semua->count().')', 'terjadwal' => 'Mendatang ('.$hitung('terjadwal').')', 'selesai' => 'Selesai ('.$hitung('selesai').')', 'dibatalkan' => 'Dibatalkan ('.$hitung('dibatalkan').')'];
+    $tabs = ['terjadwal' => 'Mendatang ('.$hitung('terjadwal').')', 'selesai' => 'Selesai ('.$hitung('selesai').')', 'dibatalkan' => 'Dibatalkan ('.$hitung('dibatalkan').')'];
 @endphp
 <x-layouts.app title="Riwayat Konseling" role="mahasiswa" active="riwayat">
-    <x-page-header title="Riwayat Konseling" subtitle="Semua sesi Anda. Hasil konseling bisa diminta ke admin setelah laporannya selesai diproses." />
+    <x-page-header title="Riwayat Konseling" subtitle="Sesi konseling Anda. Hasil konseling bisa diminta ke admin setelah laporannya selesai diproses." />
 
     <x-filter-tabs :items="$tabs" :active="$tab" route="mahasiswa.riwayat" param="status" />
 

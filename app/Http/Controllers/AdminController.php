@@ -127,14 +127,20 @@ class AdminController extends Controller
         $slots = SlotJadwal::with('konselor.pengguna', 'registrasiAktif.mahasiswa')
             ->when($request->query('konselor'), fn ($q, $id) => $q->where('konselor_id', $id))
             ->whereBetween('mulai', [$minggu, $minggu->copy()->endOfWeek()])->orderBy('mulai')->orderBy('id')->paginate(10)->withQueryString();
-        $edit = $request->query('edit') ? SlotJadwal::doesntHave('registrasiAktif')->find($request->query('edit')) : null;
         $mingguList = collect(range(-2, 4))->mapWithKeys(function ($i) {
             $m = now()->startOfWeek()->addWeeks($i);
 
             return [$m->toDateString() => $m->translatedFormat('j M').' – '.$m->copy()->addDays(4)->translatedFormat('j M Y')];
         });
 
-        return view('admin.slot', compact('konselorList', 'slots', 'minggu', 'mingguList', 'edit'));
+        return view('admin.slot', compact('konselorList', 'slots', 'minggu', 'mingguList'));
+    }
+
+    public function slotForm(?SlotJadwal $slot = null)
+    {
+        abort_if($slot?->registrasiAktif()->exists(), 403, 'Slot yang sudah terisi tidak dapat diubah.');
+
+        return view('admin.slot-form', ['edit' => $slot, 'konselorList' => Konselor::with('pengguna')->orderBy('id')->get()]);
     }
 
     // FR-02: slot baru tidak boleh bertabrakan dengan slot lain milik konselor yang sama; slot terisi tidak dapat diubah
@@ -177,11 +183,15 @@ class AdminController extends Controller
     public function konselor(Request $request)
     {
         $daftar = Konselor::with('pengguna', 'kategoriKeluhan')->withCount(['slot as slot_aktif' => fn ($q) => $q->where('aktif', true)->where('mulai', '>', now())])->orderBy('id')->paginate(10)->withQueryString();
-        $edit = $request->query('edit') ? Konselor::with('pengguna', 'kategoriKeluhan')->find((int) $request->query('edit')) : null;
 
+        return view('admin.konselor', compact('daftar'));
+    }
+
+    public function konselorForm(?Konselor $konselor = null)
+    {
         $kategoriList = KategoriKeluhan::where('aktif', true)->orderBy('nama')->pluck('nama', 'id');
 
-        return view('admin.konselor', compact('daftar', 'edit', 'kategoriList'));
+        return view('admin.konselor-form', ['edit' => $konselor, 'kategoriList' => $kategoriList]);
     }
 
     // FR-13: email kampus pegawai didaftarkan agar konselor bisa masuk lewat SSO; tidak ada kata sandi
