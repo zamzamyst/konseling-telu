@@ -161,6 +161,8 @@ class ScreensTest extends TestCase
         $this->post("/mahasiswa/riwayat/{$mendatang->id}/minta-hasil")->assertForbidden();
 
         $this->actingAs($this->admin())->get('/admin/permintaan')->assertSee($reg->mahasiswa->nama)->assertSee(route('admin.laporan.pdf', $laporan), false);
+        $this->get('/admin/permintaan/'.\App\Models\PermintaanHasil::value('id'))->assertOk()
+            ->assertSee('Catatan hasil')->assertSee($laporan->keluhan_utama)->assertSee($laporan->rencana_tindak_lanjut);
         $pdf = $this->get("/admin/laporan/{$laporan->id}/pdf")->assertOk()->assertHeader('content-type', 'application/pdf');
         $this->assertStringContainsString("hasil-konseling-{$reg->mahasiswa->nim}-{$laporan->id}.pdf", $pdf->headers->get('content-disposition'));
         $draf = LaporanKonseling::berstatus('Draf')->first();

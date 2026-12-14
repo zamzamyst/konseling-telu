@@ -104,20 +104,10 @@
                 </form>
             @endif
         </x-card>
-
-        @if ($slots->isNotEmpty())
-            <x-card aria-label="Keterangan sesi">
-                <ul class="flex flex-wrap gap-x-5 gap-y-2 text-xs text-text-secondary">
-                    <li class="flex items-center gap-2"><span class="h-3 w-5 rounded-full bg-surface ring-1 ring-inset ring-border-strong"></span>Tersedia</li>
-                    <li class="flex items-center gap-2"><span class="h-3 w-5 rounded-full bg-primary"></span>Dipilih</li>
-                    <li class="flex items-center gap-2"><span class="h-3 w-5 rounded-full bg-warning-subtle ring-1 ring-inset ring-warning/30"></span>Sedang dipilih mahasiswa lain</li>
-                    <li class="flex items-center gap-2"><span class="hatch h-3 w-5 rounded-full ring-1 ring-inset ring-border"></span>Terisi / Tidak dapat dipilih</li>
-                </ul>
-            </x-card>
-        @endif
         </div>
 
-        <x-card tone="ivory" class="flex flex-col gap-1 lg:sticky! lg:top-8">
+        <div class="flex flex-col gap-6 lg:sticky lg:top-8">
+        <x-card tone="ivory" class="flex flex-col gap-1">
             <h2 class="mb-1 text-xl font-bold tracking-tight">Ringkasan</h2>
             @if ($dipilih)
                 <dl class="divide-y divide-text/10">
@@ -148,6 +138,18 @@
             @endif
             <p class="mt-2 text-center text-xs text-text-secondary">Satu sesi per minggu. Pembatalan paling lambat sehari sebelum sesi, sebelum pukul 00.00.</p>
         </x-card>
+
+        @if ($slots->isNotEmpty())
+            <x-card aria-label="Keterangan sesi">
+                <ul class="flex flex-col gap-2.5 text-xs text-text-secondary">
+                    <li class="flex items-center gap-2"><span class="h-3 w-5 rounded-full bg-surface ring-1 ring-inset ring-border-strong"></span>Tersedia</li>
+                    <li class="flex items-center gap-2"><span class="h-3 w-5 rounded-full bg-primary"></span>Dipilih</li>
+                    <li class="flex items-center gap-2"><span class="h-3 w-5 rounded-full bg-warning-subtle ring-1 ring-inset ring-warning/30"></span>Sedang dipilih mahasiswa lain</li>
+                    <li class="flex items-center gap-2"><span class="hatch h-3 w-5 rounded-full ring-1 ring-inset ring-border"></span>Terisi / Tidak dapat dipilih</li>
+                </ul>
+            </x-card>
+        @endif
+        </div>
     </div>
 
     <x-slot:modal>

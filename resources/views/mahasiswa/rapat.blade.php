@@ -9,7 +9,6 @@
 </head>
 <body class="flex min-h-screen items-center justify-center bg-[#1f1f1f] p-4">
     <main class="flex w-full max-w-[460px] flex-col items-center gap-5 rounded-lg bg-surface p-7 text-center">
-        <p class="rounded-full bg-warning-subtle px-3 py-1 text-xs font-semibold text-warning">Simulasi · bukan tautan Microsoft Teams asli</p>
         <h1 class="text-2xl font-bold tracking-tight">Sesi konseling daring</h1>
         <p class="text-sm text-text-secondary">{{ $sesi->slot->mulai->translatedFormat('l, j F Y') }} · {{ $sesi->slot->mulai->format('H.i') }}–{{ $sesi->slot->selesai->format('H.i') }} WIB<br>bersama {{ $sesi->slot->konselor->pengguna->nama }}</p>
         <div class="flex aspect-video w-full items-center justify-center rounded-lg bg-[#2b2b2b]">

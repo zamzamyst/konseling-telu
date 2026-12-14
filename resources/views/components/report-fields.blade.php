@@ -1,6 +1,7 @@
 {{-- Isi laporan SOAP versi baca saja. $internal=false menyembunyikan tingkat urgensi (untuk mahasiswa) --}}
-@props(['report', 'internal' => true])
+@props(['report', 'internal' => true, 'ringkasan' => true])
 <div class="flex flex-col gap-6">
+    @if ($ringkasan)
     <dl class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         @foreach (array_filter([
             'Tanggal laporan' => $report['tanggal_laporan'],
@@ -20,6 +21,7 @@
             </div>
         @endforeach
     </dl>
+    @endif
     @foreach ([
         'Keluhan utama' => ['keluhan_utama', 'Subjective'],
         'Hasil observasi' => ['hasil_observasi', 'Objective'],

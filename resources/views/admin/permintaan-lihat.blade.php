@@ -42,6 +42,11 @@
                     @endforeach
                 </dl>
             </x-card>
+
+            <x-card class="flex flex-col gap-5">
+                <h2 class="text-base font-bold">Catatan hasil</h2>
+                <x-report-fields :report="$r->laporan->untukTampilan()" :ringkasan="false" />
+            </x-card>
         </div>
 
         <x-card tone="solid" class="flex flex-col gap-5">
