@@ -5,7 +5,7 @@
         'Jenis layanan' => $layanan->nama,
         'Tanggal' => $dipilih->mulai->translatedFormat('l, j M Y'),
         'Waktu' => $dipilih->mulai->format('H.i').'–'.$dipilih->selesai->format('H.i').' WIB',
-        'Lokasi' => $layanan->nama === 'Daring' ? 'Daring (tautan dari konselor)' : $dipilih->lokasi,
+        'Lokasi' => $layanan->nama === 'Daring' ? 'Microsoft Teams' : preg_replace('/^Onsite,\s*/', '', $dipilih->lokasi),
     ] : [];
 @endphp
 <x-layouts.app title="Registrasi Konseling" role="mahasiswa" active="registrasi">

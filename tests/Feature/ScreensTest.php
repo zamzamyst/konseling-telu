@@ -446,6 +446,25 @@ class ScreensTest extends TestCase
         $this->actingAs($this->admin())->get('/admin/laporan')->assertSee($reg->mahasiswa->nama); // langsung masuk tanpa persetujuan
     }
 
+    public function test_upcoming_session_shows_detail_and_teams_link(): void
+    {
+        $reg = $this->mahasiswa()->registrasi()->where('status', 'aktif')->whereHas('slot', fn ($q) => $q->where('mulai', '>', now()))->first();
+        $id = fn ($nama) => \App\Models\JenisLayanan::where('nama', $nama)->value('id');
+
+        $reg->update(['jenis_layanan_id' => $id('Daring')]);
+        $this->actingAs($this->mahasiswa())->get('/mahasiswa/riwayat?status=terjadwal')->assertOk()
+            ->assertSee(route('mahasiswa.sesi', $reg), false)->assertSee(route('mahasiswa.rapat', $reg), false)->assertSee('Link Ms. Teams');
+        $this->get("/mahasiswa/riwayat/{$reg->id}")->assertOk()->assertSee('Link Ms. Teams');
+        $this->get("/mahasiswa/riwayat/{$reg->id}/rapat")->assertOk()->assertSee('Simulasi');
+
+        $reg->update(['jenis_layanan_id' => $id('Luring')]);
+        $this->get('/mahasiswa/riwayat?status=terjadwal')->assertSee('Ruang Konseling')->assertDontSee('Link Ms. Teams');
+        $this->get("/mahasiswa/riwayat/{$reg->id}/rapat")->assertNotFound();
+
+        $lain = Registrasi::where('mahasiswa_id', '!=', $this->mahasiswa()->id)->first();
+        $this->get("/mahasiswa/riwayat/{$lain->id}")->assertNotFound();
+    }
+
     public function test_admin_slot_overlap_is_rejected(): void
     {
         $dewi = $this->konselor()->konselor;

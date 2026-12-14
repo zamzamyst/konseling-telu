@@ -142,6 +142,22 @@ class MahasiswaController extends Controller
         return redirect()->route('mahasiswa.riwayat')->with('status', 'Sesi dibatalkan. Slot dibuka kembali untuk mahasiswa lain.');
     }
 
+    // Rincian registrasi milik sendiri (tanpa isi laporan)
+    public function sesi(Request $request, Registrasi $registrasi)
+    {
+        abort_unless($registrasi->mahasiswa_id === $request->user()->id, 404);
+
+        return view('mahasiswa.sesi', ['sesi' => $registrasi]);
+    }
+
+    // Simulasi ruang rapat daring untuk sesi daring yang masih terjadwal
+    public function rapat(Request $request, Registrasi $registrasi)
+    {
+        abort_unless($registrasi->mahasiswa_id === $request->user()->id && $registrasi->daring() && $registrasi->statusSesi() === 'terjadwal', 404);
+
+        return view('mahasiswa.rapat', ['sesi' => $registrasi]);
+    }
+
     // Mahasiswa tidak melihat isi laporan; ia hanya meminta admin mengirimkan hasilnya
     public function mintaHasil(Request $request, Registrasi $registrasi)
     {

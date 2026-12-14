@@ -19,11 +19,10 @@
         'text-text-disabled line-through' => $status === 'terisi',
         'text-warning' => $status === 'ditahan',
     ])>{{ $time }}</span>
-    {{-- Slot tersedia cukup jamnya saja; labelnya tetap dibacakan pembaca layar --}}
+    {{-- Tersedia dan dipilih cukup jam + warna; labelnya tetap dibacakan pembaca layar --}}
     <span @class([
         'text-[11px]',
-        'sr-only' => $status === 'tersedia',
-        'text-text-on-primary/80' => $status === 'dipilih',
+        'sr-only' => in_array($status, ['tersedia', 'dipilih'], true),
         'text-text-disabled' => $status === 'terisi',
         'text-warning' => $status === 'ditahan',
     ])>{{ $label }}</span>

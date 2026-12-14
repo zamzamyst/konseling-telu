@@ -11,7 +11,7 @@
 
     <x-table>
         <x-slot:head>
-            <th>Tanggal sesi</th><th>Konselor</th><th>Layanan</th><th>Status sesi</th><th class="text-right">Aksi</th>
+            <th>Tanggal sesi</th><th>Konselor</th><th>Layanan</th><th>Lokasi</th><th>Status sesi</th><th class="text-right">Aksi</th>
         </x-slot:head>
         @forelse ($daftar as $r)
             @php $status = $r->statusSesi(); @endphp
@@ -19,12 +19,20 @@
                 <td><x-person :name="$r->slot->mulai->translatedFormat('l, j M Y')" :meta="$r->slot->mulai->format('H.i').'–'.$r->slot->selesai->format('H.i').' WIB'" /></td>
                 <td>{{ $r->slot->konselor->pengguna->nama }}</td>
                 <td>{{ $r->jenisLayanan->nama }}</td>
+                <td><x-lokasi :sesi="$r" /></td>
                 <td><x-badge :tone="$statusBadge[$status][0]">{{ $statusBadge[$status][1] }}</x-badge></td>
                 <td class="text-right">
-                    @if ($r->bisaDibatalkan())
+                    @if ($status === 'terjadwal')
                         <div class="inline-flex flex-col items-end gap-1.5">
-                            <x-button variant="ghost" :href="route('mahasiswa.riwayat', ['batal' => $r->id])">Batalkan</x-button>
-                            <span class="text-[11px] text-text-secondary">Batas: {{ $r->batasPembatalan()->translatedFormat('j M Y, H.i') }}</span>
+                            <div class="inline-flex flex-wrap justify-end gap-2">
+                                <x-button variant="ghost" :href="route('mahasiswa.sesi', $r)">Lihat</x-button>
+                                @if ($r->bisaDibatalkan())
+                                    <x-button variant="ghost" :href="route('mahasiswa.riwayat', ['batal' => $r->id])">Batalkan</x-button>
+                                @endif
+                            </div>
+                            @if ($r->bisaDibatalkan())
+                                <span class="text-[11px] text-text-secondary">Batas: {{ $r->batasPembatalan()->translatedFormat('j M Y, H.i') }}</span>
+                            @endif
                         </div>
                     @elseif ($status === 'selesai' && ! $r->laporan?->terkirim())
                         <div class="inline-flex flex-col items-end gap-1.5">
@@ -47,7 +55,7 @@
                 </td>
             </tr>
         @empty
-            <tr><td colspan="5" class="text-center text-text-secondary">Belum ada sesi pada kategori ini.</td></tr>
+            <tr><td colspan="6" class="text-center text-text-secondary">Belum ada sesi pada kategori ini.</td></tr>
         @endforelse
     </x-table>
     {{ $daftar->links() }}

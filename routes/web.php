@@ -24,6 +24,8 @@ Route::prefix('mahasiswa')->name('mahasiswa.')->middleware('peran:mahasiswa')->c
     Route::post('/registrasi/lepas', 'lepas')->name('lepas');
     Route::get('/riwayat', 'riwayat')->name('riwayat');
     Route::post('/riwayat/{registrasi}/batalkan', 'batalkan')->name('batalkan');
+    Route::get('/riwayat/{registrasi}', 'sesi')->name('sesi');
+    Route::get('/riwayat/{registrasi}/rapat', 'rapat')->name('rapat');
     Route::post('/riwayat/{registrasi}/minta-hasil', 'mintaHasil')->name('minta');
 });
 

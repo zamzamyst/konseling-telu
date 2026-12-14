@@ -70,10 +70,15 @@ class Registrasi extends Model
     }
 
     // terjadwal | selesai | dibatalkan (untuk tampilan riwayat mahasiswa)
-    // Sesi daring tidak memakai ruang konseling; tautan pertemuan dikirim konselor
+    // Sesi daring lewat Microsoft Teams (tautan di riwayat mahasiswa); luring memakai ruang pada slot
+    public function daring(): bool
+    {
+        return $this->jenisLayanan?->nama === 'Daring';
+    }
+
     public function lokasi(): string
     {
-        return $this->jenisLayanan?->nama === 'Daring' ? 'Daring (tautan dari konselor)' : $this->slot->lokasi;
+        return $this->daring() ? 'Microsoft Teams' : preg_replace('/^Onsite,\s*/', '', $this->slot->lokasi);
     }
 
     public function statusSesi(): string
