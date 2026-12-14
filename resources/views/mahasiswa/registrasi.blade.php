@@ -11,6 +11,8 @@
 <x-layouts.app title="Registrasi Konseling" role="mahasiswa" active="registrasi">
     <x-page-header title="Registrasi Konseling" subtitle="Pilih konselor dan jadwal yang tersedia. Satu slot hanya dapat digunakan oleh satu mahasiswa." />
 
+    {{-- Satu kotak per sesi terdaftar; jarak antarkotak sama dengan jarak ke langkah 1 --}}
+    <div class="flex flex-col gap-3">
     @foreach ($sesiSaya as $s)
         <x-note tone="warning" icon="warning" class="text-[13px]">{{ $s->keteranganMinggu() }}</x-note>
     @endforeach
@@ -30,6 +32,7 @@
             </form>
 
     </x-card>
+    </div>
 
     <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div class="flex min-w-0 flex-col gap-6">
@@ -105,10 +108,19 @@
                 </form>
             @endif
         </x-card>
+
+        <x-card aria-label="Keterangan sesi">
+            <ul class="flex flex-wrap gap-x-5 gap-y-2 text-xs text-text-secondary">
+                <li class="flex items-center gap-2"><span class="h-3 w-5 rounded-full bg-surface ring-1 ring-inset ring-border-strong"></span>Tersedia</li>
+                <li class="flex items-center gap-2"><span class="h-3 w-5 rounded-full bg-primary"></span>Dipilih</li>
+                <li class="flex items-center gap-2"><span class="h-3 w-5 rounded-full bg-warning-subtle ring-1 ring-inset ring-warning/30"></span>Sedang dipilih mahasiswa lain</li>
+                <li class="flex items-center gap-2"><span class="hatch h-3 w-5 rounded-full ring-1 ring-inset ring-border"></span>Terisi / Tidak dapat dipilih</li>
+                <li class="flex items-center gap-2"><span class="h-3 w-5 rounded-full bg-success-subtle ring-1 ring-inset ring-success/50"></span>Jadwal terdaftar</li>
+            </ul>
+        </x-card>
         </div>
 
-        <div class="flex flex-col gap-6 lg:sticky lg:top-8">
-        <x-card tone="ivory" class="flex flex-col gap-1">
+        <x-card tone="ivory" class="flex flex-col gap-1 lg:sticky! lg:top-8">
             <h2 class="mb-1 text-xl font-bold tracking-tight">Ringkasan</h2>
             @if ($dipilih)
                 <dl class="divide-y divide-text/10">
@@ -139,17 +151,6 @@
             @endif
             <p class="mt-2 text-center text-xs text-text-secondary">Satu sesi per minggu. Pembatalan paling lambat sehari sebelum sesi, sebelum pukul 00.00.</p>
         </x-card>
-
-            <x-card aria-label="Keterangan sesi">
-                <ul class="flex flex-col gap-2.5 text-xs text-text-secondary">
-                    <li class="flex items-center gap-2"><span class="h-3 w-5 rounded-full bg-surface ring-1 ring-inset ring-border-strong"></span>Tersedia</li>
-                    <li class="flex items-center gap-2"><span class="h-3 w-5 rounded-full bg-primary"></span>Dipilih</li>
-                    <li class="flex items-center gap-2"><span class="h-3 w-5 rounded-full bg-warning-subtle ring-1 ring-inset ring-warning/30"></span>Sedang dipilih mahasiswa lain</li>
-                    <li class="flex items-center gap-2"><span class="hatch h-3 w-5 rounded-full ring-1 ring-inset ring-border"></span>Terisi / Tidak dapat dipilih</li>
-                    <li class="flex items-center gap-2"><span class="h-3 w-5 rounded-full bg-success-subtle ring-1 ring-inset ring-success/50"></span>Jadwal terdaftar</li>
-                </ul>
-            </x-card>
-        </div>
     </div>
 
     <x-slot:modal>
