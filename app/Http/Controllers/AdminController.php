@@ -105,7 +105,9 @@ class AdminController extends Controller
     // Permintaan hasil konseling dari mahasiswa; PDF dikirim admin di luar sistem
     public function permintaan()
     {
-        $daftar = PermintaanHasil::with('registrasi.mahasiswa', 'registrasi.slot.konselor.pengguna', 'registrasi.laporan.statusLaporan')
+        // Hanya permintaan yang laporannya sudah dikirim konselor, jadi PDF selalu bisa diunduh
+        $daftar = PermintaanHasil::with('registrasi.mahasiswa', 'registrasi.slot.konselor.pengguna', 'registrasi.laporan')
+            ->whereHas('registrasi.laporan', fn ($q) => $q->sudahDikirim())
             ->latest('diajukan_pada')->latest('id')->paginate(10);
 
         return view('admin.permintaan', compact('daftar'));
@@ -113,6 +115,8 @@ class AdminController extends Controller
 
     public function permintaanLihat(PermintaanHasil $permintaan)
     {
+        abort_unless($permintaan->registrasi->laporan?->terkirim(), 404);
+
         return view('admin.permintaan-lihat', ['permintaan' => $permintaan, 'r' => $permintaan->registrasi]);
     }
 

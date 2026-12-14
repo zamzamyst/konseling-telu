@@ -5,7 +5,7 @@
     $tabs = [null => 'Semua ('.$semua->count().')', 'terjadwal' => 'Mendatang ('.$hitung('terjadwal').')', 'selesai' => 'Selesai ('.$hitung('selesai').')', 'dibatalkan' => 'Dibatalkan ('.$hitung('dibatalkan').')'];
 @endphp
 <x-layouts.app title="Riwayat Konseling" role="mahasiswa" active="riwayat">
-    <x-page-header title="Riwayat Konseling" subtitle="Semua sesi Anda. Untuk sesi yang sudah selesai, Anda dapat meminta hasil konseling ke admin." />
+    <x-page-header title="Riwayat Konseling" subtitle="Semua sesi Anda. Hasil konseling bisa diminta ke admin setelah laporannya selesai diproses." />
 
     <x-filter-tabs :items="$tabs" :active="$tab" route="mahasiswa.riwayat" param="status" />
 
@@ -25,6 +25,11 @@
                         <div class="inline-flex flex-col items-end gap-1.5">
                             <x-button variant="ghost" :href="route('mahasiswa.riwayat', ['batal' => $r->id])">Batalkan</x-button>
                             <span class="text-[11px] text-text-secondary">Batas: {{ $r->batasPembatalan()->translatedFormat('j M Y, H.i') }}</span>
+                        </div>
+                    @elseif ($status === 'selesai' && ! $r->laporan?->terkirim())
+                        <div class="inline-flex flex-col items-end gap-1.5">
+                            <x-badge tone="warning">Hasil sedang diproses</x-badge>
+                            <span class="text-[11px] text-text-secondary">Bisa diminta setelah laporan selesai</span>
                         </div>
                     @elseif ($status === 'selesai' && $r->permintaanHasil)
                         <div class="inline-flex flex-col items-end gap-1.5">

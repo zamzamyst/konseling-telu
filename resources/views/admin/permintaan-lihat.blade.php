@@ -1,22 +1,17 @@
 @php
-    $terkirim = (bool) $r->laporan?->terkirim();
     $waktu = fn ($t) => $t?->translatedFormat('j M Y, H.i');
     // [judul, keterangan, sudah terjadi]
     $tahap = [
         ['Mendaftar sesi', $waktu($r->created_at), true],
         ['Jadwal sesi', $waktu($r->slot->mulai), $r->slot->mulai->isPast()],
-        ['Laporan dikirim konselor', $terkirim ? ($waktu($r->laporan->waktuStatus('Diajukan')) ?? 'Sudah dikirim') : 'Belum dikirim', $terkirim],
+        ['Laporan dikirim konselor', $waktu($r->laporan->waktuStatus('Diajukan')) ?? 'Sudah dikirim', true],
         ['Meminta hasil', $waktu($permintaan->diajukan_pada), true],
     ];
 @endphp
 <x-layouts.app title="Riwayat Konseling" role="admin" active="permintaan">
-    <x-page-header title="Riwayat Konseling" :subtitle="$terkirim ? 'Laporan sudah tersedia. Unduh PDF lalu kirim ke mahasiswa.' : 'PDF bisa diunduh setelah konselor mengirim laporan sesi ini.'">
+    <x-page-header title="Riwayat Konseling" subtitle="Unduh PDF hasil konseling, lalu kirim ke mahasiswa.">
         <x-slot:breadcrumb><x-back :href="route('admin.permintaan')" /></x-slot:breadcrumb>
-        @if ($terkirim)
-            <x-button :href="route('admin.laporan.pdf', $r->laporan)" class="self-end"><x-icon name="download" class="size-4" />Unduh PDF</x-button>
-        @else
-            <x-button disabled class="self-end">Unduh PDF</x-button>
-        @endif
+        <x-button :href="route('admin.laporan.pdf', $r->laporan)" class="self-end"><x-icon name="download" class="size-4" />Unduh PDF</x-button>
     </x-page-header>
 
     <div class="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">

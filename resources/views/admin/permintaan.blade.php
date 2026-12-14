@@ -15,11 +15,7 @@
                 <td class="text-right">
                     <div class="inline-flex flex-wrap justify-end gap-2">
                         <x-button variant="ghost" :href="route('admin.permintaan.lihat', $p)">Lihat Riwayat</x-button>
-                        @if ($reg->laporan?->terkirim())
-                            <x-button variant="secondary" :href="route('admin.laporan.pdf', $reg->laporan)"><x-icon name="download" class="size-4" />Unduh PDF</x-button>
-                        @else
-                            <x-button disabled title="Konselor belum mengirim laporan">Unduh PDF</x-button>
-                        @endif
+                        <x-button variant="secondary" :href="route('admin.laporan.pdf', $reg->laporan)"><x-icon name="download" class="size-4" />Unduh PDF</x-button>
                     </div>
                 </td>
             </tr>
@@ -28,6 +24,4 @@
         @endforelse
     </x-table>
     {{ $daftar->links() }}
-
-    <x-note tone="info">Tombol Unduh PDF aktif setelah konselor mengirim laporan sesi tersebut.</x-note>
 </x-layouts.app>

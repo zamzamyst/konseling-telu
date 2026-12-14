@@ -106,7 +106,7 @@ class MahasiswaController extends Controller
 
     public function riwayat(Request $request)
     {
-        $semua = $request->user()->registrasi()->with('slot.konselor.pengguna', 'jenisLayanan', 'permintaanHasil')->get()
+        $semua = $request->user()->registrasi()->with('slot.konselor.pengguna', 'jenisLayanan', 'permintaanHasil', 'laporan.statusLaporan')->get()
             ->sortByDesc(fn ($r) => $r->slot->mulai)->values();
         $tab = in_array($request->query('status'), ['terjadwal', 'selesai', 'dibatalkan'], true) ? $request->query('status') : null;
         $daftar = ($tab ? $semua->filter(fn ($r) => $r->statusSesi() === $tab) : $semua)->halaman();
@@ -130,7 +130,8 @@ class MahasiswaController extends Controller
     // Mahasiswa tidak melihat isi laporan; ia hanya meminta admin mengirimkan hasilnya
     public function mintaHasil(Request $request, Registrasi $registrasi)
     {
-        abort_unless($registrasi->mahasiswa_id === $request->user()->id && $registrasi->statusSesi() === 'selesai', 403);
+        // Permintaan baru bisa diajukan setelah konselor mengirim laporan sesi ini
+        abort_unless($registrasi->mahasiswa_id === $request->user()->id && $registrasi->statusSesi() === 'selesai' && $registrasi->laporan?->terkirim(), 403);
         if ($registrasi->permintaanHasil()->firstOrCreate([], ['diajukan_pada' => now()])->wasRecentlyCreated) {
             AuditLog::catat('minta_hasil', 'registrasi', $registrasi->id);
         }

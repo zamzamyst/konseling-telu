@@ -135,6 +135,16 @@ class ScreensTest extends TestCase
         $this->assertSame(1, \App\Models\AuditLog::where('aksi', 'minta_hasil')->count());
         $this->get('/mahasiswa/riwayat')->assertSee('Permintaan terkirim');
 
+        // Laporan belum dikirim: tidak bisa diminta dan tidak tampil di admin
+        $laporan->update(['status_laporan_id' => \App\Models\StatusLaporan::where('nama', 'Draf')->value('id')]);
+        $this->get('/mahasiswa/riwayat?status=selesai')->assertSee('Hasil sedang diproses')->assertDontSee(route('mahasiswa.minta', $reg), false);
+        $this->post("/mahasiswa/riwayat/{$reg->id}/minta-hasil")->assertForbidden();
+        $minta = \App\Models\PermintaanHasil::first();
+        $this->actingAs($this->admin())->get('/admin/permintaan')->assertDontSee(route('admin.permintaan.lihat', $minta), false);
+        $this->get("/admin/permintaan/{$minta->id}")->assertNotFound();
+        $laporan->update(['status_laporan_id' => \App\Models\StatusLaporan::where('nama', 'Diajukan')->value('id')]);
+        $this->actingAs($this->mahasiswa());
+
         // Milik orang lain atau sesi belum selesai ditolak
         $lain = Registrasi::where('mahasiswa_id', '!=', $reg->mahasiswa_id)->first();
         $this->post("/mahasiswa/riwayat/{$lain->id}/minta-hasil")->assertForbidden();
@@ -185,7 +195,7 @@ class ScreensTest extends TestCase
         $this->seed(\Database\Seeders\PermintaanHasilSeeder::class);
         $this->seed(\Database\Seeders\PermintaanHasilSeeder::class);
         $semua = \App\Models\PermintaanHasil::with('registrasi.laporan.statusLaporan')->get();
-        $this->assertSame(3, $semua->count());
+        $this->assertSame(2, $semua->count());
         $this->assertSame(2, $semua->filter(fn ($p) => $p->registrasi->laporan->terkirim())->count());
     }
 
