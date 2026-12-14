@@ -483,6 +483,12 @@ class ScreensTest extends TestCase
         $this->assertSame('rizkypratama@student.telkomuniversity.ac.id', $this->mahasiswa()->email);
     }
 
+    public function test_logout_always_returns_to_the_main_login_page(): void
+    {
+        $this->actingAs($this->admin())->post('/keluar')->assertRedirect('/masuk');
+        $this->assertGuest();
+    }
+
     public function test_admin_slot_overlap_is_rejected(): void
     {
         $dewi = $this->konselor()->konselor;

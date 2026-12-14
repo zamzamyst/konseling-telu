@@ -46,11 +46,10 @@ class AuthController extends Controller
 
     public function keluar(Request $request)
     {
-        $admin = $request->user()?->peran === 'admin';
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route($admin ? 'admin.masuk' : 'masuk');
+        return redirect()->route('masuk');
     }
 }
