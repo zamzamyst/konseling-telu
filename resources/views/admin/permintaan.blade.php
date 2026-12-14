@@ -9,7 +9,7 @@
             @php $reg = $p->registrasi; @endphp
             <tr>
                 <td><x-person :name="$reg->mahasiswa->nama" :meta="$reg->mahasiswa->nim" /></td>
-                <td>{{ $reg->slot->konselor->pengguna->nama }}</td>
+                <td>{{ preg_replace('/,.*$/', '', $reg->slot->konselor->pengguna->nama) }}</td>
                 <td>{{ $reg->slot->mulai->translatedFormat('j M Y') }}</td>
                 <td>{{ $p->diajukan_pada->translatedFormat('j M Y, H.i') }}</td>
                 <td class="text-right">

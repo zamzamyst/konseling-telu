@@ -45,6 +45,7 @@
             <tr><td colspan="5" class="text-center text-text-secondary">Belum ada sesi pada kategori ini.</td></tr>
         @endforelse
     </x-table>
+    {{ $daftar->links() }}
 
     <div class="flex flex-col gap-2">
         <x-note tone="info">Pembatalan dapat dilakukan paling lambat 12 jam sebelum sesi dimulai. Contoh: sesi pukul 10.00 dapat dibatalkan sampai pukul 22.00 sehari sebelumnya. Slot yang dibatalkan akan dibuka kembali untuk mahasiswa lain.</x-note>

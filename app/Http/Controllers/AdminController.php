@@ -63,7 +63,7 @@ class AdminController extends Controller
             ->when($filter['konselor'] ?? null, fn ($q, $id) => $q->whereHas('registrasi.slot', fn ($s) => $s->where('konselor_id', $id)))
             ->when($filter['dari'] ?? null, fn ($q, $d) => $q->whereHas('registrasi.slot', fn ($s) => $s->whereDate('mulai', '>=', $d)))
             ->when($filter['sampai'] ?? null, fn ($q, $d) => $q->whereHas('registrasi.slot', fn ($s) => $s->whereDate('mulai', '<=', $d)))
-            ->orderBy($kolom, str_ends_with($urut, 'lama') ? 'asc' : 'desc')->orderByDesc('id')->paginate(20)->withQueryString();
+            ->orderBy($kolom, str_ends_with($urut, 'lama') ? 'asc' : 'desc')->orderByDesc('id')->paginate(10)->withQueryString();
         $konselorList = Konselor::with('pengguna')->orderBy('id')->get();
 
         return view('admin.laporan', compact('daftar', 'konselorList', 'filter', 'urut'));
@@ -106,7 +106,7 @@ class AdminController extends Controller
     public function permintaan()
     {
         $daftar = PermintaanHasil::with('registrasi.mahasiswa', 'registrasi.slot.konselor.pengguna', 'registrasi.laporan.statusLaporan')
-            ->latest('diajukan_pada')->latest('id')->paginate(20);
+            ->latest('diajukan_pada')->latest('id')->paginate(10);
 
         return view('admin.permintaan', compact('daftar'));
     }
@@ -122,7 +122,7 @@ class AdminController extends Controller
         $minggu = Carbon::parse($request->query('minggu', now()->startOfWeek()->toDateString()))->startOfWeek();
         $slots = SlotJadwal::with('konselor.pengguna', 'registrasiAktif.mahasiswa')
             ->when($request->query('konselor'), fn ($q, $id) => $q->where('konselor_id', $id))
-            ->whereBetween('mulai', [$minggu, $minggu->copy()->endOfWeek()])->orderBy('mulai')->get();
+            ->whereBetween('mulai', [$minggu, $minggu->copy()->endOfWeek()])->orderBy('mulai')->orderBy('id')->paginate(10)->withQueryString();
         $edit = $request->query('edit') ? SlotJadwal::doesntHave('registrasiAktif')->find($request->query('edit')) : null;
         $mingguList = collect(range(-2, 4))->mapWithKeys(function ($i) {
             $m = now()->startOfWeek()->addWeeks($i);
@@ -169,8 +169,8 @@ class AdminController extends Controller
 
     public function konselor(Request $request)
     {
-        $daftar = Konselor::with('pengguna', 'kategoriKeluhan')->withCount(['slot as slot_aktif' => fn ($q) => $q->where('aktif', true)->where('mulai', '>', now())])->orderBy('id')->get();
-        $edit = $request->query('edit') ? $daftar->firstWhere('id', (int) $request->query('edit')) : null;
+        $daftar = Konselor::with('pengguna', 'kategoriKeluhan')->withCount(['slot as slot_aktif' => fn ($q) => $q->where('aktif', true)->where('mulai', '>', now())])->orderBy('id')->paginate(10)->withQueryString();
+        $edit = $request->query('edit') ? Konselor::with('pengguna', 'kategoriKeluhan')->find((int) $request->query('edit')) : null;
 
         $kategoriList = KategoriKeluhan::where('aktif', true)->orderBy('nama')->pluck('nama', 'id');
 
@@ -212,8 +212,8 @@ class AdminController extends Controller
         $tabel = array_key_exists($request->query('tabel'), self::MASTER) ? $request->query('tabel') : 'kategori_keluhan';
         [$model, $label, $bisaDiubah, $fk] = self::MASTER[$tabel];
         $pakai = LaporanKonseling::selectRaw("$fk as id, count(*) as n")->groupBy($fk)->pluck('n', 'id');
-        $nilai = $model::orderBy('id')->get()->each(fn ($m) => $m->dipakai = $pakai[$m->id] ?? 0);
-        $edit = $bisaDiubah && $request->query('edit') ? $nilai->firstWhere('id', (int) $request->query('edit')) : null;
+        $nilai = $model::orderBy('id')->paginate(10)->withQueryString()->through(fn ($m) => tap($m, fn ($m) => $m->dipakai = $pakai[$m->id] ?? 0));
+        $edit = $bisaDiubah && $request->query('edit') ? $model::find((int) $request->query('edit')) : null;
         $tabs = collect(self::MASTER)->map(fn ($m, $t) => $m[1].' ('.$m[0]::count().')')->all();
 
         return view('admin.master', compact('tabel', 'label', 'bisaDiubah', 'nilai', 'edit', 'tabs'));
@@ -250,7 +250,7 @@ class AdminController extends Controller
             ->when(array_key_exists($request->query('aksi'), AuditLog::AKSI), fn ($q) => $q->where('aksi', $request->query('aksi')))
             ->when(in_array($request->query('peran'), ['mahasiswa', 'konselor', 'admin'], true), fn ($q) => $q->whereHas('pengguna', fn ($p) => $p->where('peran', $request->query('peran'))))
             ->when($request->query('tanggal'), fn ($q, $t) => $q->whereDate('dibuat_pada', $t))
-            ->latest('dibuat_pada')->latest('id')->paginate(25)->withQueryString();
+            ->latest('dibuat_pada')->latest('id')->paginate(10)->withQueryString();
 
         return view('admin.audit', compact('log'));
     }

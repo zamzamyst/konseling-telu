@@ -32,4 +32,5 @@
             <tr><td colspan="7" class="text-center text-text-secondary">Belum ada laporan pada kategori ini.</td></tr>
         @endforelse
     </x-table>
+    {{ $daftar->links() }}
 </x-layouts.app>

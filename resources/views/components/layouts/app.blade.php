@@ -16,7 +16,7 @@
             'analisis' => ['Analisis Lanjutan', 'trending-up', 'admin.analisis', 'Analisis'],
             'laporan' => ['Laporan Konseling', 'file-check', 'admin.laporan', 'Laporan'],
             'permintaan' => ['Permintaan Hasil', 'download', 'admin.permintaan', 'Permintaan'],
-            'slot' => ['Kelola Jadwal Konseling', 'calendar', 'admin.slot', 'Jadwal'],
+            'slot' => ['Kelola Slot Jadwal', 'calendar', 'admin.slot', 'Slot'],
             'konselor' => ['Kelola Konselor', 'users', 'admin.konselor', 'Konselor'],
             // Elemen ke-5: nama grup dropdown di sidebar desktop
             'master' => ['Master Data', 'clipboard-list', 'admin.master', 'Master', 'Pengaturan'],

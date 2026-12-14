@@ -4,8 +4,8 @@
     $jam = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00'];
     $filter = ['konselor' => request('konselor'), 'minggu' => $minggu->toDateString()];
 @endphp
-<x-layouts.app title="Kelola Jadwal & Slot" role="admin" active="slot">
-    <x-page-header title="Kelola Jadwal & Slot" subtitle="Buat slot konseling untuk setiap konselor. Slot yang sudah terisi tidak dapat diubah.">
+<x-layouts.app title="Kelola Slot Jadwal" role="admin" active="slot">
+    <x-page-header title="Kelola Slot Jadwal" subtitle="Buat slot konseling untuk setiap konselor. Slot yang sudah terisi tidak dapat diubah.">
         <x-button href="#tambah-slot">Tambah Slot</x-button>
     </x-page-header>
 
@@ -49,6 +49,7 @@
                     <tr><td colspan="6" class="text-center text-text-secondary">Tidak ada slot pada minggu ini.</td></tr>
                 @endforelse
             </x-table>
+            {{ $slots->links() }}
         </div>
 
         <x-card id="tambah-slot" class="flex flex-col gap-4">

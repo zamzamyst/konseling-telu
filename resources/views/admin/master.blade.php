@@ -33,6 +33,7 @@
                     </tr>
                 @endforeach
             </x-table>
+            {{ $nilai->links() }}
             @if (in_array($tabel, ['kategori_keluhan', 'jenis_layanan'], true))
                 <x-note tone="warning">Nilai awal kategori keluhan dan jenis layanan masih sementara dan akan ditinjau mitra saat UAT.</x-note>
             @endif

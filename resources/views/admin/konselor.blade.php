@@ -5,6 +5,7 @@
     </x-page-header>
 
     <div class="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div class="flex min-w-0 flex-col gap-4">
         <x-table>
             <x-slot:head>
                 <th>Konselor</th><th>Spesialisasi</th><th>Slot aktif</th><th>Status</th><th class="text-right">Aksi</th>
@@ -29,6 +30,8 @@
                 </tr>
             @endforeach
         </x-table>
+        {{ $daftar->links() }}
+        </div>
 
         <x-card id="tambah-konselor" class="flex flex-col gap-4">
             <h2 class="text-xl font-bold tracking-tight">{{ $edit ? 'Ubah konselor' : 'Tambah konselor' }}</h2>

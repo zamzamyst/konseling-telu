@@ -28,12 +28,17 @@
             <tr>
                 <td><input type="checkbox" name="laporan[]" value="{{ $l->id }}" form="zip" data-pilih class="size-5 accent-primary" aria-label="Pilih laporan {{ $l->registrasi->mahasiswa->nama }}"></td>
                 <td><x-person :name="$l->registrasi->mahasiswa->nama" :meta="$l->registrasi->mahasiswa->nim" /></td>
-                <td>{{ $l->registrasi->slot->konselor->pengguna->nama }}</td>
+                <td>{{ preg_replace('/,.*$/', '', $l->registrasi->slot->konselor->pengguna->nama) }}</td>
                 <td>{{ $l->registrasi->slot->mulai->translatedFormat('j M Y') }}</td>
                 <td>{{ $l->kategoriKeluhan->nama }}</td>
                 <td><x-urgency-badge :level="$l->tingkatUrgensi->nama" /></td>
                 <td>{{ $l->waktuStatus('Diajukan')?->translatedFormat('j M Y, H.i') ?? '—' }}</td>
-                <td class="text-right"><x-button variant="ghost" :href="route('admin.laporan.lihat', $l)">Lihat</x-button></td>
+                <td class="text-right">
+                    <div class="inline-flex gap-2">
+                        <x-button variant="ghost" :href="route('admin.laporan.lihat', $l)">Lihat</x-button>
+                        <x-button variant="secondary" :href="route('admin.laporan.pdf', $l)" aria-label="Unduh PDF laporan {{ $l->registrasi->mahasiswa->nama }}"><x-icon name="download" class="size-4" />PDF</x-button>
+                    </div>
+                </td>
             </tr>
         @empty
             <tr><td colspan="8" class="text-center text-text-secondary">Tidak ada laporan yang cocok.</td></tr>

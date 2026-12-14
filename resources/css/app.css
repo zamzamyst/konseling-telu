@@ -141,6 +141,11 @@
     .table-reflow tbody > tr > td > * { min-width: 0; }
 }
 
+/* Kolom Aksi menempel di kanan, jadi tidak perlu digeser dulu bila tabel lebih lebar dari layar */
+@media (min-width: 768px) {
+    .table-reflow th.text-right:last-child, .table-reflow td.text-right:last-child { position: sticky; right: 0; background: var(--color-surface); box-shadow: -10px 0 12px -10px rgb(0 0 0 / .18); }
+}
+
 /* Slot terisi: arsiran diagonal */
 .hatch { background-image: repeating-linear-gradient(135deg, transparent 0 6px, var(--color-border) 6px 7px); }
 

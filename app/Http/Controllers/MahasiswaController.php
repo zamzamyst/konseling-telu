@@ -109,7 +109,7 @@ class MahasiswaController extends Controller
         $semua = $request->user()->registrasi()->with('slot.konselor.pengguna', 'jenisLayanan', 'permintaanHasil')->get()
             ->sortByDesc(fn ($r) => $r->slot->mulai)->values();
         $tab = in_array($request->query('status'), ['terjadwal', 'selesai', 'dibatalkan'], true) ? $request->query('status') : null;
-        $daftar = $tab ? $semua->filter(fn ($r) => $r->statusSesi() === $tab)->values() : $semua;
+        $daftar = ($tab ? $semua->filter(fn ($r) => $r->statusSesi() === $tab) : $semua)->halaman();
         $batal = $semua->first(fn ($r) => $r->id === (int) $request->query('batal') && $r->bisaDibatalkan());
 
         return view('mahasiswa.riwayat', compact('semua', 'daftar', 'tab', 'batal'));

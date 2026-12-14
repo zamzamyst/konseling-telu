@@ -166,6 +166,29 @@ class ScreensTest extends TestCase
         $this->actingAs($this->konselor())->post('/admin/laporan/zip', ['laporan' => $ids])->assertForbidden();
     }
 
+    public function test_long_lists_are_paginated_and_actions_stay_reachable(): void
+    {
+        $daftar = $this->actingAs($this->admin())->get('/admin/laporan')->assertOk()->viewData('daftar');
+        $this->assertSame(10, $daftar->perPage());
+        $this->get('/admin/laporan')->assertSee(route('admin.laporan.pdf', $daftar->first()), false);
+        foreach (['/admin/slot', '/admin/konselor', '/admin/master-data', '/admin/audit-log', '/admin/permintaan'] as $url) {
+            $this->get($url.'?page=2')->assertOk();
+        }
+        $riwayat = $this->actingAs($this->konselor())->get('/konselor/riwayat')->viewData('daftar');
+        $this->assertLessThanOrEqual(10, count($riwayat->items()));
+        $this->actingAs($this->mahasiswa())->get('/mahasiswa/riwayat?page=2')->assertOk();
+    }
+
+    public function test_sample_requests_seeder_is_idempotent(): void
+    {
+        $this->seed(\Database\Seeders\DemoAwalSeeder::class);
+        $this->seed(\Database\Seeders\PermintaanHasilSeeder::class);
+        $this->seed(\Database\Seeders\PermintaanHasilSeeder::class);
+        $semua = \App\Models\PermintaanHasil::with('registrasi.laporan.statusLaporan')->get();
+        $this->assertSame(3, $semua->count());
+        $this->assertSame(2, $semua->filter(fn ($p) => $p->registrasi->laporan->terkirim())->count());
+    }
+
     public function test_admin_report_list_filters_by_counselor_and_sorts_by_last_sent(): void
     {
         $konselor = $this->konselor()->konselor;

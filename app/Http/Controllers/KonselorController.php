@@ -21,6 +21,8 @@ class KonselorController extends Controller
         $perlu = $sesi->filter(fn ($r) => $r->slot->mulai->isPast() && (! $r->laporan || ! $r->laporan->terkirim()))->values();
         $mendatang = $sesi->filter(fn ($r) => $r->slot->mulai->isFuture())->take(10)->values();
 
+        $perlu = $perlu->halaman();
+
         return view('konselor.jadwal', compact('perlu', 'mendatang'));
     }
 
@@ -90,7 +92,7 @@ class KonselorController extends Controller
         $semua = LaporanKonseling::whereIn('registrasi_id', $this->sesiSaya($request)->select('id'))
             ->with('registrasi.mahasiswa', 'registrasi.slot', 'kategoriKeluhan', 'tingkatUrgensi', 'statusLaporan')->latest('updated_at')->get();
         $tab = in_array($request->query('status'), ['Draf', 'Terkirim'], true) ? $request->query('status') : null;
-        $daftar = $tab ? $semua->filter(fn ($l) => $l->terkirim() === ($tab === 'Terkirim'))->values() : $semua;
+        $daftar = ($tab ? $semua->filter(fn ($l) => $l->terkirim() === ($tab === 'Terkirim')) : $semua)->halaman();
 
         return view('konselor.riwayat', compact('semua', 'daftar', 'tab'));
     }
