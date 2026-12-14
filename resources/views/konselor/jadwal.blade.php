@@ -22,7 +22,7 @@
                     </td>
                     <td class="text-right">
                         @if ($r->laporan)
-                            <x-button variant="secondary" :href="route('konselor.laporan', $r)">{{ $r->laporan->status() === 'Revisi' ? 'Perbaiki' : 'Lanjutkan Draf' }}</x-button>
+                            <x-button variant="secondary" :href="route('konselor.laporan', $r)">Lanjutkan Draf</x-button>
                         @else
                             <x-button :href="route('konselor.laporan', $r)">Isi Laporan</x-button>
                         @endif
@@ -54,5 +54,5 @@
         </x-table>
     </section>
 
-    <x-note tone="info">Laporan diisi setelah sesi onsite selesai, lalu diajukan ke admin untuk ditinjau.</x-note>
+    <x-note tone="info">Laporan diisi setelah sesi onsite selesai, lalu dikirim ke admin.</x-note>
 </x-layouts.app>

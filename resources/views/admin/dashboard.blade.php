@@ -9,7 +9,7 @@
 @endphp
 <x-layouts.app title="Dashboard" role="admin" active="dashboard">
     <x-page-header title="Dashboard"
-        :subtitle="'Gambaran pemakaian layanan, kebutuhan mahasiswa, dan kecepatan peninjauan. Periode '.$dari->translatedFormat('F Y').' – '.$sampai->translatedFormat('F Y').'.'" />
+        :subtitle="'Gambaran pemakaian layanan dan kebutuhan mahasiswa. Periode '.$dari->translatedFormat('F Y').' – '.$sampai->translatedFormat('F Y').'.'" />
 
     <x-filter-tabs :items="Statistik::RENTANG" :active="$rentang" route="admin.dashboard" param="rentang" />
 
@@ -33,12 +33,9 @@
                 <p class="text-[13px] leading-relaxed text-text-secondary">{{ $s['dibatalkan'] }} pendaftaran dibatalkan mahasiswa.</p>
             </x-card>
             <x-card class="flex flex-col gap-3">
-                <h2 class="text-sm font-medium text-text-secondary">Waktu tinjau</h2>
-                <p class="flex items-baseline gap-2"><span class="text-5xl leading-none font-bold tracking-tighter tabular-nums">{{ $s['hariTinjau'] === null ? '—' : number_format($s['hariTinjau'], 1, ',', '.') }}</span><small class="text-sm text-text-secondary">hari</small></p>
-                <p class="text-[13px] leading-relaxed text-text-secondary">
-                    @if ($s['jumlahTinjau'] > 0) Rata-rata dari diajukan sampai disetujui ({{ $s['jumlahTinjau'] }} laporan). @else Belum ada laporan disetujui pada periode ini. @endif
-                    Dikembalikan untuk revisi: {{ $persen($s['tingkatRevisi']) }}.
-                </p>
+                <h2 class="text-sm font-medium text-text-secondary">Laporan terkirim</h2>
+                <p class="flex items-baseline gap-2"><span data-count="{{ $s['jumlahLaporan'] }}" class="text-5xl leading-none font-bold tracking-tighter tabular-nums">{{ $s['jumlahLaporan'] }}</span><small class="text-sm text-text-secondary">laporan</small></p>
+                <p class="text-[13px] leading-relaxed text-text-secondary">Laporan yang sudah dikirim konselor ke admin.</p>
             </x-card>
         </div>
 

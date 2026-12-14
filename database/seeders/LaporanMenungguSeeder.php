@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Menambah 4 laporan yang menunggu ditinjau admin (untuk UAT peninjauan, FR-07).
  * 2 baru diajukan, 2 pernah dikembalikan lalu sudah direvisi dan diajukan ulang.
+ * Juga 2 laporan yang masih draf di konselor (tidak tampil di admin).
  * Hanya menambah data (tidak menghapus); sesi yang sudah ada dilewati, jadi aman dijalankan ulang.
  * Jalankan: php artisan db:seed --class=LaporanMenungguSeeder
  */
@@ -35,6 +36,16 @@ class LaporanMenungguSeeder extends Seeder
             'Mahasiswa menjawab dengan singkat di awal sesi, lalu lebih terbuka. Di akhir sesi mahasiswa tampak lebih lega dan bersemangat.',
             'Ikut satu kegiatan UKM, menyapa teman kos minimal sekali sehari, dan evaluasi pada sesi berikutnya.',
             'revisi', 'Hasil observasi perlu dilengkapi dengan kondisi mahasiswa di akhir sesi.'],
+        ['gelius.anto', '1202220172', '2026-12-10 09:00', 'Luring', 'Pengembangan Karier', 'Rendah',
+            'Mahasiswa bingung memilih antara magang dan mengambil mata kuliah tambahan semester depan.',
+            'Mahasiswa antusias, sudah punya gambaran minat, tetapi ragu dengan kemampuannya.',
+            'Menyusun daftar kelebihan dan kekurangan tiap pilihan serta mencari informasi magang.',
+            'draf', null],
+        ['nina.ratna', '1202220211', '2026-12-10 13:00', 'Daring', 'Akademik & Pengembangan Karier', 'Sedang',
+            'Mahasiswa khawatir nilai semester ini menurun dan memengaruhi rencana setelah lulus.',
+            'Mahasiswa tampak gelisah, tetapi mampu menjelaskan mata kuliah yang dirasa paling berat.',
+            'Membuat jadwal belajar mingguan dan berkonsultasi dengan dosen wali.',
+            'draf', null],
     ];
 
     public function run(): void
@@ -50,6 +61,6 @@ class LaporanMenungguSeeder extends Seeder
                 }
             }
         });
-        $this->command?->info('Laporan menunggu ditinjau: '.count(self::SESI).' (2 baru, 2 sudah direvisi).');
+        $this->command?->info('Laporan contoh: '.count(self::SESI).' (2 baru, 2 sudah direvisi, 2 draf).');
     }
 }

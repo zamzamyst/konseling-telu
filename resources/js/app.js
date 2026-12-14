@@ -102,3 +102,29 @@ if (!reduceMotion && window.matchMedia('(pointer: fine)').matches) {
         card.style.setProperty('--gy', `${e.clientY - r.top}px`);
     });
 }
+
+// Formulir bertanda [data-guard]: tanya dulu sebelum pindah halaman bila ada isian yang belum disimpan
+const guard = document.querySelector('form[data-guard]');
+if (guard) {
+    const dialog = document.querySelector('[data-guard-dialog]');
+    let dirty = guard.hasAttribute('data-dirty');
+    let tujuan = null;
+    guard.addEventListener('input', () => { dirty = true; });
+    guard.addEventListener('change', () => { dirty = true; });
+    guard.addEventListener('submit', () => { dirty = false; });
+    // Tombol Kembali browser, muat ulang, atau tutup tab: peramban hanya mengizinkan peringatan bawaannya
+    window.addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); });
+    document.addEventListener('click', (e) => {
+        const a = e.target.closest('a[href]');
+        if (!dirty || !a || a.target || e.metaKey || e.ctrlKey || a.getAttribute('href').startsWith('#')) return;
+        e.preventDefault();
+        tujuan = a.href;
+        dialog.showModal();
+    });
+    dialog.querySelector('[data-guard-stay]').addEventListener('click', () => dialog.close());
+    dialog.querySelector('[data-guard-discard]').addEventListener('click', () => { dirty = false; location.href = tujuan; });
+    dialog.querySelector('[data-guard-save]').addEventListener('click', () => {
+        dialog.close(); // ditutup dulu agar pesan isian wajib dari peramban terlihat
+        guard.requestSubmit(guard.querySelector('[value="draf"]'));
+    });
+}

@@ -1,6 +1,6 @@
 {{-- Figma: Mahasiswa / Beranda (8:118) --}}
 <x-layouts.app title="Beranda" role="mahasiswa" active="beranda">
-    <x-page-header :title="'Halo, '.strtok($user->nama, ' ')" subtitle="Kelola jadwal konseling dan lihat hasilnya di sini.">
+    <x-page-header :title="'Halo, '.strtok($user->nama, ' ')" subtitle="Kelola jadwal konseling Anda di sini.">
         <x-button :href="route('mahasiswa.registrasi')" arrow>Daftar konseling</x-button>
     </x-page-header>
 
@@ -65,26 +65,12 @@
 
         <div class="flex flex-col gap-5">
             <x-card class="flex flex-col gap-4">
-                <h2 class="text-sm font-medium text-text-secondary">Hasil konseling terbaru</h2>
-                @if ($hasil)
-                    <div class="flex items-start gap-3">
-                        <span class="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary-subtle text-primary"><x-icon name="file-check" /></span>
-                        <x-person :name="$hasil->kategoriKeluhan->nama" :meta="$hasil->registrasi->slot->mulai->translatedFormat('j M Y').', '.$hasil->registrasi->slot->konselor->pengguna->nama" />
-                        <x-badge tone="success" class="ml-auto">Tersedia</x-badge>
-                    </div>
-                    <x-button variant="secondary" :href="route('mahasiswa.hasil', $hasil)" arrow class="w-full">Lihat hasil</x-button>
-                @else
-                    <p class="text-[13px] leading-relaxed text-text-secondary">Belum ada hasil. Hasil muncul di sini setelah laporan konselor disetujui admin.</p>
-                @endif
-            </x-card>
-
-            <x-card class="flex flex-col gap-4">
                 <h2 class="text-sm font-medium text-text-secondary">Alur konseling</h2>
                 <ol class="flex flex-col">
                     @foreach ([
                         ['Daftar jadwal', 'Pilih konselor dan slot yang tersedia.'],
                         ['Ikuti sesi', 'Datang ke Ruang Konseling sesuai jadwal.'],
-                        ['Unduh hasil', 'Hasil tersedia setelah laporan disetujui admin.'],
+                        ['Minta hasil', 'Ajukan permintaan di Riwayat; admin mengirimkan hasilnya.'],
                     ] as $i => [$step, $desc])
                         <li class="relative flex gap-3 pb-5 last:pb-0 [&:not(:last-child)]:before:absolute [&:not(:last-child)]:before:top-8 [&:not(:last-child)]:before:bottom-1 [&:not(:last-child)]:before:left-[15px] [&:not(:last-child)]:before:w-px [&:not(:last-child)]:before:bg-linear-to-b [&:not(:last-child)]:before:from-primary/50 [&:not(:last-child)]:before:to-transparent">
                             <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-text-on-primary">{{ $i + 1 }}</span>

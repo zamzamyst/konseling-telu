@@ -7,6 +7,7 @@ use App\Models\JenisLayanan;
 use App\Models\KategoriKeluhan;
 use App\Models\Konselor;
 use App\Models\LaporanKonseling;
+use App\Models\PermintaanHasil;
 use App\Models\SlotJadwal;
 use App\Models\StatusLaporan;
 use App\Models\TingkatUrgensi;
@@ -45,49 +46,54 @@ class AdminController extends Controller
         return view('admin.analisis', ['url' => Looker::urlEmbed(), 'buka' => Looker::urlBuka()]);
     }
 
-    public function peninjauan(Request $request)
+    // Semua laporan yang sudah dikirim konselor; bisa disaring per konselor dan tanggal sesi
+    public function laporan(Request $request)
     {
-        $status = in_array($request->query('status'), ['Revisi', 'Disetujui'], true) ? $request->query('status') : 'Diajukan';
-        $daftar = LaporanKonseling::berstatus($status)->with(self::RELASI_LAPORAN)
-            ->orderBy($status === 'Disetujui' ? 'disetujui_pada' : 'updated_at', $status === 'Diajukan' ? 'asc' : 'desc')->paginate(20)->withQueryString();
-        $jumlah = collect(['Diajukan', 'Revisi', 'Disetujui'])->mapWithKeys(fn ($s) => [$s => LaporanKonseling::berstatus($s)->count()]);
+        $filter = $request->validate([
+            'konselor' => 'nullable|integer', 'dari' => 'nullable|date', 'sampai' => 'nullable|date',
+            'urut' => 'nullable|in:kirim_lama,sesi_baru,sesi_lama',
+        ]);
+        $urut = $filter['urut'] ?? 'kirim_baru';
+        $kolom = str_starts_with($urut, 'kirim')
+            ? AuditLog::selectRaw('max(dibuat_pada)')->where('entitas', 'laporan_konseling')->where('status_sesudah', 'Diajukan')->whereColumn('entitas_id', 'laporan_konseling.id')
+            : SlotJadwal::select('slot_jadwal.mulai')->join('registrasi', 'registrasi.slot_jadwal_id', '=', 'slot_jadwal.id')->whereColumn('registrasi.id', 'laporan_konseling.registrasi_id');
 
-        return view('admin.peninjauan', compact('daftar', 'status', 'jumlah'));
+        $daftar = LaporanKonseling::sudahDikirim()->with(self::RELASI_LAPORAN)
+            ->when($filter['konselor'] ?? null, fn ($q, $id) => $q->whereHas('registrasi.slot', fn ($s) => $s->where('konselor_id', $id)))
+            ->when($filter['dari'] ?? null, fn ($q, $d) => $q->whereHas('registrasi.slot', fn ($s) => $s->whereDate('mulai', '>=', $d)))
+            ->when($filter['sampai'] ?? null, fn ($q, $d) => $q->whereHas('registrasi.slot', fn ($s) => $s->whereDate('mulai', '<=', $d)))
+            ->orderBy($kolom, str_ends_with($urut, 'lama') ? 'asc' : 'desc')->orderByDesc('id')->paginate(20)->withQueryString();
+        $konselorList = Konselor::with('pengguna')->orderBy('id')->get();
+
+        return view('admin.laporan', compact('daftar', 'konselorList', 'filter', 'urut'));
     }
 
-    public function tinjau(LaporanKonseling $laporan)
+    public function laporanLihat(LaporanKonseling $laporan)
     {
-        $riwayat = AuditLog::where('entitas', 'laporan_konseling')->where('entitas_id', $laporan->id)->whereNotNull('status_sesudah')
-            ->with('pengguna')->latest('dibuat_pada')->get();
+        abort_unless($laporan->terkirim(), 404);
 
-        return view('admin.tinjau', ['laporan' => $laporan, 'r' => $laporan->untukTampilan(), 'riwayat' => $riwayat]);
+        return view('admin.laporan-lihat', ['laporan' => $laporan, 'r' => $laporan->untukTampilan()]);
     }
 
-    // Admin boleh mengunduh PDF laporan yang sudah disetujui
     public function pdf(LaporanKonseling $laporan)
     {
-        abort_unless($laporan->status() === 'Disetujui', 404);
+        abort_unless($laporan->terkirim(), 404);
 
         return $laporan->unduhPdf();
     }
 
-    // FR-07: setujui (PDF tersedia untuk mahasiswa, FR-08) atau kembalikan dengan catatan revisi
-    public function keputusan(Request $request, LaporanKonseling $laporan)
+    // Permintaan hasil konseling dari mahasiswa; PDF dikirim admin di luar sistem
+    public function permintaan()
     {
-        abort_unless($laporan->status() === 'Diajukan', 403, 'Hanya laporan berstatus Diajukan yang dapat ditinjau.');
-        $setujui = $request->input('aksi') === 'setujui';
-        $data = $setujui ? [] : $request->validate(['catatan_revisi' => 'required|string|max:1000'],
-            ['catatan_revisi.required' => 'Catatan revisi wajib diisi jika laporan dikembalikan.']);
-        $baru = $setujui ? 'Disetujui' : 'Revisi';
+        $daftar = PermintaanHasil::with('registrasi.mahasiswa', 'registrasi.slot.konselor.pengguna', 'registrasi.laporan.statusLaporan')
+            ->latest('diajukan_pada')->latest('id')->paginate(20);
 
-        DB::transaction(function () use ($laporan, $data, $setujui, $baru) {
-            $laporan->update($data + ['status_laporan_id' => StatusLaporan::where('nama', $baru)->value('id')] + ($setujui ? ['disetujui_pada' => now()] : []));
-            AuditLog::catat($setujui ? 'setujui_laporan' : 'kembalikan_laporan', 'laporan_konseling', $laporan->id, 'Diajukan', $baru);
-        });
+        return view('admin.permintaan', compact('daftar'));
+    }
 
-        return redirect()->route('admin.peninjauan')->with('status', $setujui
-            ? 'Laporan disetujui. PDF hasil konseling kini tersedia untuk mahasiswa.'
-            : 'Laporan dikembalikan ke konselor untuk direvisi.');
+    public function permintaanLihat(PermintaanHasil $permintaan)
+    {
+        return view('admin.permintaan-lihat', ['permintaan' => $permintaan, 'r' => $permintaan->registrasi]);
     }
 
     public function slot(Request $request)

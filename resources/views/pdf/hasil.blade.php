@@ -30,17 +30,17 @@
     </style>
 </head>
 <body>
-    <div class="foot">Dibuat otomatis oleh sistem Layanan Konseling Telkom University · {{ $r['tanggal_disetujui'] }}</div>
+    <div class="foot">Dibuat otomatis oleh sistem Layanan Konseling Telkom University · {{ now()->translatedFormat('j M Y') }}</div>
     <table class="head">
         <tr>
             <td style="width:34px"><div class="logo">LK</div></td>
             <td class="brand"><b>Layanan Konseling</b><span>Telkom University</span></td>
-            <td class="doc-no">No. dokumen: LK/{{ $laporan->disetujui_pada->format('Y/m') }}/{{ str_pad($laporan->id, 4, '0', STR_PAD_LEFT) }}<br>Rahasia</td>
+            <td class="doc-no">No. dokumen: LK/{{ $laporan->registrasi->slot->mulai->format('Y/m') }}/{{ str_pad($laporan->id, 4, '0', STR_PAD_LEFT) }}<br>Rahasia</td>
         </tr>
     </table>
 
     <h1>Hasil Konseling</h1>
-    <p class="sub">Ringkasan sesi konseling yang telah ditinjau dan disetujui admin Layanan Konseling.</p>
+    <p class="sub">Ringkasan sesi konseling yang disusun konselor Layanan Konseling.</p>
 
     <table class="meta">
         <tr>
@@ -69,7 +69,7 @@
     <table class="sign">
         <tr>
             <td><span class="muted">Disusun oleh</span><br><b>{{ $r['konselor'] }}</b><br><span class="muted">Konselor</span></td>
-            <td><span class="muted">Disetujui pada {{ $r['tanggal_disetujui'] }} oleh</span><br><b>Admin Layanan Konseling</b><br><span class="muted">Telkom University</span></td>
+            <td><span class="muted">Diterbitkan pada {{ now()->translatedFormat('j M Y') }} oleh</span><br><b>Admin Layanan Konseling</b><br><span class="muted">Telkom University</span></td>
         </tr>
     </table>
 </body>

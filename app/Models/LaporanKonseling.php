@@ -48,7 +48,18 @@ class LaporanKonseling extends Model
         return $this->statusLaporan->nama;
     }
 
-    // Riwayat status dari audit_log: satu-satunya sumber waktu "diajukan"/"dikembalikan" (updated_at ikut berubah saat draf disimpan)
+    // Tanpa peninjauan admin: setiap laporan yang bukan draf dianggap terkirim (termasuk status lama Revisi/Disetujui)
+    public function terkirim(): bool
+    {
+        return $this->status() !== 'Draf';
+    }
+
+    public function scopeSudahDikirim($query)
+    {
+        return $query->whereHas('statusLaporan', fn ($q) => $q->where('nama', '!=', 'Draf'));
+    }
+
+    // Riwayat status dari audit_log: satu-satunya sumber waktu kirim (updated_at ikut berubah saat draf disimpan)
     public function riwayatStatus(): HasMany
     {
         return $this->hasMany(AuditLog::class, 'entitas_id')->where('entitas', 'laporan_konseling')->whereNotNull('status_sesudah');
@@ -65,7 +76,7 @@ class LaporanKonseling extends Model
     }
 
     // Data yang dipakai komponen tampilan (x-report-fields, PDF)
-    // Unduhan PDF hasil konseling (FR-08); dipakai mahasiswa pemilik dan admin, dicatat di audit log
+    // Unduhan PDF hasil konseling (FR-08); hanya admin, dicatat di audit log
     public function unduhPdf()
     {
         AuditLog::catat('unduh_pdf', 'laporan_konseling', $this->id);
@@ -83,9 +94,9 @@ class LaporanKonseling extends Model
             'mahasiswa' => $r->mahasiswa->nama, 'nim' => $r->mahasiswa->nim, 'konselor' => $r->slot->konselor->pengguna->nama,
             'waktu_sesi' => $r->slot->mulai->translatedFormat('l, j M Y · H.i').'–'.$r->slot->selesai->format('H.i'),
             'tanggal_laporan' => $this->tanggal_laporan->translatedFormat('j M Y'),
-            'tanggal_disetujui' => $this->disetujui_pada?->translatedFormat('j M Y'),
+            'tanggal_kirim' => $this->waktuStatus('Diajukan')?->translatedFormat('j M Y'),
             'jenis_layanan' => $this->jenisLayanan->nama, 'kategori_keluhan' => $this->kategoriKeluhan->nama,
-            'tingkat_urgensi' => $this->tingkatUrgensi->nama, 'status' => $this->status(), 'catatan_revisi' => $this->catatan_revisi,
+            'tingkat_urgensi' => $this->tingkatUrgensi->nama, 'status' => $this->terkirim() ? 'Diajukan' : 'Draf',
             'keluhan_utama' => $this->keluhan_utama, 'hasil_observasi' => $this->hasil_observasi, 'rencana_tindak_lanjut' => $this->rencana_tindak_lanjut,
         ];
     }

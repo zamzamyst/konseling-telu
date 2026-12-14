@@ -14,7 +14,8 @@
         'admin' => [
             'dashboard' => ['Dashboard', 'chart', 'admin.dashboard', 'Dasbor'],
             'analisis' => ['Analisis Lanjutan', 'trending-up', 'admin.analisis', 'Analisis'],
-            'peninjauan' => ['Peninjauan Laporan', 'file-check', 'admin.peninjauan', 'Tinjau'],
+            'laporan' => ['Laporan Konseling', 'file-check', 'admin.laporan', 'Laporan'],
+            'permintaan' => ['Permintaan Hasil', 'download', 'admin.permintaan', 'Permintaan'],
             'slot' => ['Kelola Jadwal Konseling', 'calendar', 'admin.slot', 'Jadwal'],
             'konselor' => ['Kelola Konselor', 'users', 'admin.konselor', 'Konselor'],
             // Elemen ke-5: nama grup dropdown di sidebar desktop
@@ -43,7 +44,20 @@
         <div class="glass-strong flex flex-col rounded-lg lg:glass lg:h-full lg:p-4">
             <div class="flex items-center gap-3 px-3 py-2 lg:px-2 lg:pt-2 lg:pb-1">
                 <a href="{{ route(reset($menus[$role])[2]) }}" class="rounded-lg py-0.5"><x-brand /></a>
-                <x-avatar :initials="$initials" size="sm" tone="dark" class="ml-auto lg:hidden" />
+                <details data-popover class="relative ml-auto lg:hidden">
+                    <summary aria-label="Menu akun" class="flex size-11 cursor-pointer list-none items-center justify-center rounded-full [&::-webkit-details-marker]:hidden">
+                        <x-avatar :initials="$initials" size="sm" tone="dark" />
+                    </summary>
+                    <div class="glass-strong absolute top-[calc(100%+0.5rem)] right-0 z-50 flex w-60 flex-col gap-1 rounded-lg p-2 shadow-float">
+                        <p class="px-3 py-1.5 text-xs text-text-secondary"><b class="block truncate text-[13px] text-text">{{ $userName }}</b>{{ $userMeta }}</p>
+                        <form method="post" action="{{ route('keluar') }}">
+                            @csrf
+                            <button type="submit" class="flex h-11 w-full items-center gap-3 rounded-full px-3 text-sm font-semibold text-primary hover:bg-surface/70">
+                                <x-icon name="log-out" class="size-[18px]" />Keluar
+                            </button>
+                        </form>
+                    </div>
+                </details>
             </div>
 
             <nav aria-label="Menu utama" class="hidden lg:mt-8 lg:flex lg:flex-col lg:gap-1">
@@ -135,14 +149,6 @@
                 <x-note tone="danger" role="alert" class="text-[13px]">{{ $errors->first() }}</x-note>
             @endif
             {{ $slot }}
-
-            <form method="post" action="{{ route('keluar') }}" class="border-t border-white/70 pt-6 lg:hidden">
-                @csrf
-                <p class="text-xs text-text-secondary">Masuk sebagai <b class="text-text">{{ $userName }}</b> · {{ $userMeta }}</p>
-                <button type="submit" class="mt-1 inline-flex h-11 items-center gap-2 text-sm font-semibold text-primary">
-                    <x-icon name="log-out" class="size-4" />Keluar
-                </button>
-            </form>
         </div>
     </main>
     {{ $modal ?? '' }}

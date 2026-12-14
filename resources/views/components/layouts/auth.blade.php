@@ -1,7 +1,7 @@
 {{-- Halaman masuk: hero di kiri, formulir kaca di kanan --}}
 @props(['title'])
 @php
-    $chips = ['Rahasia terjaga', 'Jadwal pasti', 'Satu slot satu mahasiswa', 'Konselor profesional', 'Hasil dalam PDF', 'Batal hingga 12 jam sebelumnya', 'Akademik', 'Karier', 'Pribadi', 'Sosial'];
+    $chips = ['Rahasia terjaga', 'Jadwal pasti', 'Satu slot satu mahasiswa', 'Konselor profesional', 'Hasil dikirim admin', 'Batal hingga 12 jam sebelumnya', 'Akademik', 'Karier', 'Pribadi', 'Sosial'];
 @endphp
 <!DOCTYPE html>
 <html lang="id">
@@ -30,7 +30,7 @@
                 <p class="max-w-[14ch] text-[40px] leading-[1.02] font-bold tracking-tight sm:text-[56px] xl:text-[64px]">
                     Ruang aman untuk <span class="bg-linear-90 from-primary to-primary-hover bg-clip-text text-transparent">bercerita.</span>
                 </p>
-                <p class="max-w-[46ch] text-base leading-relaxed text-text-secondary">Daftar sesi konseling dengan jadwal yang pasti, lalu pantau hasilnya dalam satu tempat. Semua yang Anda ceritakan tetap rahasia.</p>
+                <p class="max-w-[46ch] text-base leading-relaxed text-text-secondary">Daftar sesi konseling dengan jadwal yang pasti, dan pantau riwayatnya dalam satu tempat. Semua yang Anda ceritakan tetap rahasia.</p>
 
                 <div class="relative mt-4 hidden h-[230px] sm:block" aria-hidden="true">
                     <div class="panel-dark absolute top-4 left-0 w-[340px] rounded-lg p-5">
@@ -45,7 +45,7 @@
                         <div class="mt-3 flex items-center gap-2 text-xs text-text-on-primary/75"><span class="size-[7px] animate-pulse-dot rounded-full bg-success-subtle"></span>Slot terkunci untuk Anda</div>
                     </div>
                     <div class="glass-strong absolute top-0 left-[300px] flex animate-float items-center gap-2 rounded-full px-4 py-2.5 text-xs font-semibold"><x-icon name="lock" class="size-4 text-primary" />Rahasia terjaga</div>
-                    <div class="glass-strong absolute bottom-2 left-[250px] flex animate-float items-center gap-2 rounded-full px-4 py-2.5 text-xs font-semibold [animation-delay:-3s]"><x-icon name="file-check" class="size-4 text-primary" />Hasil dalam PDF</div>
+                    <div class="glass-strong absolute bottom-2 left-[250px] flex animate-float items-center gap-2 rounded-full px-4 py-2.5 text-xs font-semibold [animation-delay:-3s]"><x-icon name="file-check" class="size-4 text-primary" />Hasil dikirim admin</div>
                 </div>
             </section>
 

@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
  * Yang tetap: pengguna, 5 konselor DummySeeder::KONSELOR (konselor lain dihapus), slot jadwal lain.
  * Hasil: 3 mahasiswa berbeda (bukan akun demo login) + 2 sesi untuk tiap akun demo (Rizky, Ahmad),
  * semuanya dalam seminggu terakhir dan laporannya sudah disetujui.
- * Ditambah 4 laporan menunggu ditinjau admin (LaporanMenungguSeeder): 2 baru diajukan, 2 sudah direvisi dan diajukan ulang.
+ * Ditambah lewat LaporanMenungguSeeder: 4 laporan menunggu ditinjau (2 baru, 2 sudah direvisi) dan 2 draf konselor.
  * Jalankan: php artisan db:seed --class=DemoAwalSeeder
  */
 class DemoAwalSeeder extends Seeder
@@ -97,7 +97,7 @@ class DemoAwalSeeder extends Seeder
     }
 
     /**
-     * Satu sesi lampau beserta laporannya. $tahap: 'disetujui' | 'diajukan' (belum ditinjau)
+     * Satu sesi lampau beserta laporannya. $tahap: 'draf' | 'disetujui' | 'diajukan' (belum ditinjau)
      * | 'revisi' (pernah dikembalikan dengan $catatan, sudah diperbaiki dan diajukan ulang).
      */
     public static function buatSesi(array $sesi, string $tahap, ?string $catatan = null): void
@@ -121,13 +121,13 @@ class DemoAwalSeeder extends Seeder
         $setuju = $mulai->copy()->addDay()->setTime(10, 30);
         $kembali = $mulai->copy()->addDay()->setTime(10, 0);
         $ajukanUlang = $mulai->copy()->addDay()->setTime(15, 0);
-        $akhir = ['disetujui' => $setuju, 'diajukan' => $ajukan, 'revisi' => $ajukanUlang][$tahap];
+        $akhir = ['draf' => $draf, 'disetujui' => $setuju, 'diajukan' => $ajukan, 'revisi' => $ajukanUlang][$tahap];
 
         $reg = DB::table('registrasi')->insertGetId(['slot_jadwal_id' => $slot, 'mahasiswa_id' => $mahasiswa, 'jenis_layanan_id' => $id('jenis_layanan', $layanan),
             'status' => 'aktif', 'created_at' => $daftar, 'updated_at' => $daftar]);
         $lap = DB::table('laporan_konseling')->insertGetId([
             'registrasi_id' => $reg, 'jenis_layanan_id' => $id('jenis_layanan', $layanan), 'kategori_keluhan_id' => $id('kategori_keluhan', $kat),
-            'tingkat_urgensi_id' => $id('tingkat_urgensi', $urgensi), 'status_laporan_id' => $id('status_laporan', $tahap === 'disetujui' ? 'Disetujui' : 'Diajukan'),
+            'tingkat_urgensi_id' => $id('tingkat_urgensi', $urgensi), 'status_laporan_id' => $id('status_laporan', ['draf' => 'Draf', 'disetujui' => 'Disetujui'][$tahap] ?? 'Diajukan'),
             'keluhan_utama' => $keluhan, 'hasil_observasi' => $observasi, 'rencana_tindak_lanjut' => $rencana,
             'tanggal_laporan' => $mulai->toDateString(), 'catatan_revisi' => $catatan,
             'disetujui_pada' => $tahap === 'disetujui' ? $setuju : null,
@@ -138,8 +138,10 @@ class DemoAwalSeeder extends Seeder
         $baris = [
             $log($mahasiswa, 'registrasi', 'registrasi', $reg, null, 'aktif', $daftar),
             $log($konselor->pengguna_id, 'buat_draf', 'laporan_konseling', $lap, null, 'Draf', $draf),
-            $log($konselor->pengguna_id, 'ajukan_laporan', 'laporan_konseling', $lap, 'Draf', 'Diajukan', $ajukan),
         ];
+        if ($tahap !== 'draf') {
+            $baris[] = $log($konselor->pengguna_id, 'ajukan_laporan', 'laporan_konseling', $lap, 'Draf', 'Diajukan', $ajukan);
+        }
         if ($tahap === 'disetujui') {
             $baris[] = $log($admin, 'setujui_laporan', 'laporan_konseling', $lap, 'Diajukan', 'Disetujui', $setuju);
         } elseif ($tahap === 'revisi') {

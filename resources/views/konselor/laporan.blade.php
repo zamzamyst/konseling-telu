@@ -1,21 +1,12 @@
-{{-- Figma: Konselor / Formulir Laporan (10:668) + state Revisi (19:1841). Field mengikuti kamus data SOAP (PRD §8) --}}
+{{-- Figma: Konselor / Formulir Laporan (10:668). Field mengikuti kamus data SOAP (PRD §8) --}}
 @php
-    $revisi = $laporan?->status() === 'Revisi';
     $v = fn ($field, $default = null) => old($field, $laporan?->{$field} ?? $default);
     $slot = $registrasi->slot;
 @endphp
-<x-layouts.app title="Formulir Laporan" role="konselor" :active="$revisi ? 'riwayat' : 'jadwal'">
-    <x-page-header title="Formulir Laporan Hasil Konseling" subtitle="Kolom bertanda * wajib diisi sebelum laporan diajukan ke admin.">
-        <x-slot:breadcrumb>
-            <nav aria-label="Breadcrumb" class="mb-6 text-[13px] text-text-secondary">
-                @if ($revisi)
-                    <a href="{{ route('konselor.riwayat') }}" class="-my-3 inline-block py-3 leading-5 text-primary">Riwayat Laporan</a> <span class="mx-1">/</span> Perbaiki Laporan
-                @else
-                    <a href="{{ route('konselor.jadwal') }}" class="-my-3 inline-block py-3 leading-5 text-primary">Jadwal Sesi</a> <span class="mx-1">/</span> Formulir Laporan
-                @endif
-            </nav>
-        </x-slot:breadcrumb>
-        <x-report-status :status="$laporan?->status() ?? 'Draf'" class="self-end" />
+<x-layouts.app title="Formulir Laporan" role="konselor" active="jadwal">
+    <x-page-header title="Formulir Laporan Hasil Konseling" subtitle="Kolom bertanda * wajib diisi sebelum laporan dikirim ke admin.">
+        <x-slot:breadcrumb><x-back :href="route('konselor.jadwal')" /></x-slot:breadcrumb>
+        <x-report-status status="Draf" class="self-end" />
     </x-page-header>
 
     <x-info-strip :items="[
@@ -23,15 +14,8 @@
         'Waktu sesi' => $slot->mulai->translatedFormat('l, j M Y · H.i'), 'Jenis sesi' => 'Onsite',
     ]" />
 
-    @if ($revisi)
-        <x-note tone="warning" class="text-[13px]">
-            <p class="font-semibold">Catatan admin · {{ $laporan->waktuStatus('Revisi')?->translatedFormat('j M Y') }}</p>
-            <p>"{{ $laporan->catatan_revisi }}"</p>
-        </x-note>
-    @endif
-
     <x-card>
-        <form class="flex flex-col gap-5" action="{{ route('konselor.laporan.simpan', $registrasi) }}" method="post">
+        <form class="flex flex-col gap-5" action="{{ route('konselor.laporan.simpan', $registrasi) }}" method="post" data-guard @if ($errors->any()) data-dirty @endif>
             @csrf
             <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <x-field label="Tanggal laporan" name="tanggal_laporan" type="date" required :min="$slot->mulai->toDateString()" :max="now()->toDateString()"
@@ -60,8 +44,7 @@
             <x-field type="textarea" label="Hasil observasi" name="hasil_observasi" maxlength="1000" rows="3"
                 hint="Pengamatan konselor selama sesi (Objective). Opsional. Maks. 1.000 karakter." :value="$v('hasil_observasi')" />
             <x-field type="textarea" label="Rencana tindak lanjut" name="rencana_tindak_lanjut" required maxlength="1000" rows="3"
-                hint="Langkah berikutnya (Plan). Maks. 1.000 karakter." :value="$v('rencana_tindak_lanjut')"
-                :class="$revisi ? '[&_textarea]:border-2 [&_textarea]:border-warning' : ''" />
+                hint="Langkah berikutnya (Plan). Maks. 1.000 karakter." :value="$v('rencana_tindak_lanjut')" />
 
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <p class="flex items-center gap-1.5 text-xs text-text-secondary">
@@ -71,9 +54,21 @@
                 </p>
                 <div class="flex gap-3">
                     <x-button variant="secondary" type="submit" name="aksi" value="draf">Simpan Draf</x-button>
-                    <x-button type="submit" name="aksi" value="ajukan">{{ $revisi ? 'Ajukan Ulang' : 'Ajukan ke Admin' }}</x-button>
+                    <x-button type="submit" name="aksi" value="ajukan">Kirim ke Admin</x-button>
                 </div>
             </div>
         </form>
     </x-card>
+
+    <x-slot:modal>
+        <dialog data-guard-dialog aria-labelledby="guard-judul" class="glass-strong m-auto w-[calc(100%-2rem)] max-w-[420px] rounded-lg p-6 text-text backdrop:bg-primary-hover/35 backdrop:backdrop-blur-md">
+            <h2 id="guard-judul" class="text-xl font-bold tracking-tight">Simpan perubahan?</h2>
+            <p class="mt-1.5 text-sm text-text-secondary">Ada isian yang belum disimpan.</p>
+            <div class="mt-5 flex flex-wrap justify-end gap-2">
+                <x-button variant="ghost" data-guard-stay>Tetap di sini</x-button>
+                <x-button variant="secondary" data-guard-discard>Batalkan Perubahan</x-button>
+                <x-button data-guard-save>Simpan Draf</x-button>
+            </div>
+        </dialog>
+    </x-slot:modal>
 </x-layouts.app>

@@ -30,13 +30,9 @@ class ScreensTest extends TestCase
     public function test_every_screen_renders_for_its_role(): void
     {
         $rizky = $this->mahasiswa();
-        $hasil = LaporanKonseling::berstatus('Disetujui')->whereHas('registrasi', fn ($q) => $q->where('mahasiswa_id', $rizky->id))->first();
-        foreach (['/mahasiswa', '/mahasiswa/registrasi', '/mahasiswa/riwayat', "/mahasiswa/hasil/{$hasil->id}"] as $url) {
+        foreach (['/mahasiswa', '/mahasiswa/registrasi', '/mahasiswa/riwayat'] as $url) {
             $this->actingAs($rizky)->get($url)->assertOk()->assertSee('Rizky Pratama');
         }
-        $pdf = $this->actingAs($rizky)->get("/mahasiswa/hasil/{$hasil->id}/pdf")->assertOk()->assertHeader('content-type', 'application/pdf');
-        $this->assertStringStartsWith('%PDF', $pdf->getContent());
-        $this->assertStringContainsString("hasil-konseling-{$rizky->nim}-{$hasil->id}.pdf", $pdf->headers->get('content-disposition'));
 
         $dewi = $this->konselor();
         $laporan = LaporanKonseling::whereHas('registrasi.slot', fn ($q) => $q->where('konselor_id', $dewi->konselor->id))->first();
@@ -45,7 +41,8 @@ class ScreensTest extends TestCase
         }
 
         $diajukan = LaporanKonseling::berstatus('Diajukan')->first();
-        foreach (['/admin/dashboard', '/admin/analisis', '/admin/peninjauan', '/admin/peninjauan?status=Revisi', "/admin/peninjauan/{$diajukan->id}", '/admin/slot', '/admin/konselor',
+        $minta = \App\Models\PermintaanHasil::create(['registrasi_id' => $diajukan->registrasi_id, 'diajukan_pada' => now()]);
+        foreach (['/admin/dashboard', '/admin/analisis', '/admin/laporan', '/admin/laporan?urut=sesi_lama&dari=2026-01-01', "/admin/laporan/{$diajukan->id}", '/admin/permintaan', "/admin/permintaan/{$minta->id}", '/admin/slot', '/admin/konselor',
             '/admin/master-data', '/admin/master-data?tabel=status_laporan', '/admin/audit-log', '/admin/audit-log?aksi=setujui_laporan&peran=admin'] as $url) {
             $this->actingAs($this->admin())->get($url)->assertOk()->assertSee('Siti Rahmawati');
         }
@@ -120,21 +117,49 @@ class ScreensTest extends TestCase
         $this->assertFalse(SlotJadwal::whereDate('mulai', '2026-12-25')->exists(), 'libur Natal tidak diberi slot');
     }
 
-    public function test_approved_report_has_view_and_direct_pdf_download(): void
+    public function test_student_requests_result_and_only_admin_downloads_the_pdf(): void
     {
-        $setuju = LaporanKonseling::berstatus('Disetujui')->latest('disetujui_pada')->latest('id')->first(); // baris teratas tab Disetujui
-        $diajukan = LaporanKonseling::berstatus('Diajukan')->first();
+        $laporan = LaporanKonseling::sudahDikirim()->whereHas('registrasi', fn ($q) => $q->where('mahasiswa_id', $this->mahasiswa()->id))->first();
+        $reg = $laporan->registrasi;
 
-        // Admin: tab Disetujui punya Lihat + Unduh PDF; PDF hanya untuk laporan disetujui
-        $this->actingAs($this->admin())->get('/admin/peninjauan?status=Disetujui')->assertSee(route('admin.peninjauan.pdf', $setuju), false);
-        $this->actingAs($this->admin())->get("/admin/peninjauan/{$setuju->id}/pdf")->assertOk()->assertHeader('content-type', 'application/pdf');
-        $this->actingAs($this->admin())->get("/admin/peninjauan/{$diajukan->id}/pdf")->assertNotFound();
+        // Riwayat mahasiswa: hanya data registrasi, tanpa isi laporan, dengan tombol minta hasil
+        $this->actingAs($this->mahasiswa())->get('/mahasiswa/riwayat?status=selesai')->assertOk()
+            ->assertSee(route('mahasiswa.minta', $reg), false)->assertDontSee($laporan->keluhan_utama)->assertDontSee('Unduh PDF');
+        $this->get("/mahasiswa/hasil/{$laporan->id}")->assertNotFound();
+        $this->get("/admin/laporan/{$laporan->id}/pdf")->assertForbidden();
 
-        // Mahasiswa: Lihat membuka detail, Unduh PDF langsung mengunduh
-        $pemilik = $setuju->registrasi->mahasiswa;
-        $this->actingAs($pemilik)->get('/mahasiswa/riwayat?status=selesai')
-            ->assertSee(route('mahasiswa.hasil', $setuju), false)->assertSee(route('mahasiswa.hasil.pdf', $setuju), false);
-        $this->actingAs($pemilik)->get("/mahasiswa/hasil/{$setuju->id}/pdf")->assertOk()->assertHeader('content-type', 'application/pdf');
+        // Sekali saja per sesi
+        $this->post("/mahasiswa/riwayat/{$reg->id}/minta-hasil")->assertSessionHas('status');
+        $this->post("/mahasiswa/riwayat/{$reg->id}/minta-hasil")->assertSessionHas('status');
+        $this->assertSame(1, \App\Models\PermintaanHasil::count());
+        $this->assertSame(1, \App\Models\AuditLog::where('aksi', 'minta_hasil')->count());
+        $this->get('/mahasiswa/riwayat')->assertSee('Permintaan terkirim');
+
+        // Milik orang lain atau sesi belum selesai ditolak
+        $lain = Registrasi::where('mahasiswa_id', '!=', $reg->mahasiswa_id)->first();
+        $this->post("/mahasiswa/riwayat/{$lain->id}/minta-hasil")->assertForbidden();
+        $mendatang = $this->mahasiswa()->registrasi()->where('status', 'aktif')->whereHas('slot', fn ($q) => $q->where('mulai', '>', now()))->first();
+        $this->post("/mahasiswa/riwayat/{$mendatang->id}/minta-hasil")->assertForbidden();
+
+        $this->actingAs($this->admin())->get('/admin/permintaan')->assertSee($reg->mahasiswa->nama)->assertSee(route('admin.laporan.pdf', $laporan), false);
+        $pdf = $this->get("/admin/laporan/{$laporan->id}/pdf")->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->assertStringContainsString("hasil-konseling-{$reg->mahasiswa->nim}-{$laporan->id}.pdf", $pdf->headers->get('content-disposition'));
+        $draf = LaporanKonseling::berstatus('Draf')->first();
+        $this->get("/admin/laporan/{$draf->id}/pdf")->assertNotFound();
+        $this->get("/admin/laporan/{$draf->id}")->assertNotFound();
+    }
+
+    public function test_admin_report_list_filters_by_counselor_and_sorts_by_last_sent(): void
+    {
+        $konselor = $this->konselor()->konselor;
+        $daftar = $this->actingAs($this->admin())->get('/admin/laporan?konselor='.$konselor->id)->assertOk()->viewData('daftar');
+        $this->assertNotEmpty($daftar->items());
+        foreach ($daftar as $l) {
+            $this->assertSame($konselor->id, $l->registrasi->slot->konselor_id);
+            $this->assertTrue($l->terkirim());
+        }
+        $kirim = collect($daftar->items())->map(fn ($l) => $l->waktuStatus('Diajukan')?->timestamp ?? 0);
+        $this->assertSame($kirim->sortDesc()->values()->all(), $kirim->values()->all());
     }
 
     public function test_demo_reset_leaves_finished_and_waiting_sessions_and_five_counselors(): void
@@ -144,17 +169,18 @@ class ScreensTest extends TestCase
         Carbon::setTestNow('2026-12-11 09:00:00');
         $this->seed(\Database\Seeders\DemoAwalSeeder::class);
 
-        // 7 sesi tuntas + 4 menunggu ditinjau (2 baru, 2 sudah direvisi)
-        $this->assertSame(11, Registrasi::count());
+        // 7 sesi tuntas + 4 menunggu ditinjau (2 baru, 2 sudah direvisi) + 2 draf
+        $this->assertSame(13, Registrasi::count());
+        $this->assertSame(2, LaporanKonseling::berstatus('Draf')->count());
         $this->assertSame(7, LaporanKonseling::berstatus('Disetujui')->count());
         $this->assertSame(4, LaporanKonseling::berstatus('Diajukan')->count());
         $this->assertSame(2, LaporanKonseling::berstatus('Diajukan')->whereNotNull('catatan_revisi')->count());
         $mahasiswa = Registrasi::with('mahasiswa', 'slot')->get();
         // Akun demo Rizky dan Ahmad masing-masing 2 sesi tuntas
-        $this->assertSame(['1202220045' => 2, '1202220058' => 2, '1202220090' => 1, '1202220118' => 1, '1202220137' => 2, '1202220172' => 1, '1202220211' => 2],
+        $this->assertSame(['1202220045' => 2, '1202220058' => 2, '1202220090' => 1, '1202220118' => 1, '1202220137' => 2, '1202220172' => 2, '1202220211' => 3],
             $mahasiswa->countBy('mahasiswa.nim')->sortKeys()->all());
         // Tidak ada slot dipakai dua kali
-        $this->assertCount(11, $mahasiswa->pluck('slot_jadwal_id')->unique());
+        $this->assertCount(13, $mahasiswa->pluck('slot_jadwal_id')->unique());
         $mahasiswa->each(fn ($r) => $this->assertTrue($r->slot->mulai->between(now()->subWeek(), now()), 'dalam seminggu terakhir'));
         $this->assertSame(5, \App\Models\Konselor::count());
         $this->assertFalse(SlotJadwal::whereDate('mulai', '2026-12-12')->exists());
@@ -166,10 +192,10 @@ class ScreensTest extends TestCase
         }
         // Halaman tetap tampil dengan data sedikit
         $this->actingAs($this->admin())->get('/admin/dashboard')->assertOk();
-        $this->actingAs($this->admin())->get('/admin/peninjauan')->assertOk()->assertSee('Menunggu ditinjau (4)');
+        $this->actingAs($this->admin())->get('/admin/laporan')->assertOk()->assertSee('Laporan Konseling');
         // Menjalankan ulang LaporanMenungguSeeder tidak menggandakan data
         $this->seed(\Database\Seeders\LaporanMenungguSeeder::class);
-        $this->assertSame(11, Registrasi::count());
+        $this->assertSame(13, Registrasi::count());
         $this->actingAs($this->mahasiswa())->get('/mahasiswa/riwayat')->assertOk();
     }
 
@@ -297,23 +323,6 @@ class ScreensTest extends TestCase
         $this->assertFalse($sameTime->registrasiAktif()->exists());
     }
 
-    public function test_status_dates_come_from_audit_log_not_draft_saves(): void
-    {
-        $revisi = LaporanKonseling::berstatus('Revisi')->first();
-        $dikembalikan = $revisi->waktuStatus('Revisi');
-        $konselor = $revisi->registrasi->slot->konselor->pengguna;
-        Carbon::setTestNow('2026-12-01 15:00:00');
-        $this->actingAs($konselor)->post("/konselor/laporan/{$revisi->registrasi_id}", [
-            'tanggal_laporan' => $revisi->tanggal_laporan->toDateString(), 'jenis_layanan_id' => $revisi->jenis_layanan_id,
-            'kategori_keluhan_id' => $revisi->kategori_keluhan_id, 'tingkat_urgensi_id' => $revisi->tingkat_urgensi_id,
-            'keluhan_utama' => $revisi->keluhan_utama, 'rencana_tindak_lanjut' => 'Rencana diperbaiki.', 'aksi' => 'draf',
-        ]);
-
-        $this->assertSame('Revisi', $revisi->fresh()->status());
-        $this->actingAs($konselor)->get('/konselor')->assertSee('Perbaiki'); // muncul di "Perlu dilaporkan"
-        $this->actingAs($this->admin())->get('/admin/peninjauan?status=Revisi')->assertSee($dikembalikan->translatedFormat('j M Y'));
-    }
-
     public function test_cancellation_respects_12_hour_limit_and_ownership(): void
     {
         $rizky = $this->mahasiswa();
@@ -327,14 +336,6 @@ class ScreensTest extends TestCase
         Carbon::setTestNow($reg->slot->mulai->copy()->subHours(13));
         $this->actingAs($rizky)->post("/mahasiswa/riwayat/{$reg->id}/batalkan")->assertSessionHas('status');
         $this->assertSame('dibatalkan', $reg->fresh()->status);
-    }
-
-    public function test_student_cannot_open_another_students_result(): void
-    {
-        $other = LaporanKonseling::berstatus('Disetujui')->whereHas('registrasi', fn ($q) => $q->where('mahasiswa_id', '!=', $this->mahasiswa()->id))->first();
-        $this->actingAs($this->mahasiswa())->get("/mahasiswa/hasil/{$other->id}")->assertNotFound();
-        $mine = LaporanKonseling::berstatus('Disetujui')->whereHas('registrasi', fn ($q) => $q->where('mahasiswa_id', $this->mahasiswa()->id))->first();
-        $this->actingAs($this->mahasiswa())->get("/mahasiswa/hasil/{$mine->id}")->assertDontSee('Tingkat urgensi');
     }
 
     public function test_counselor_cannot_open_another_counselors_report(): void
@@ -366,20 +367,7 @@ class ScreensTest extends TestCase
         $this->actingAs($dewi)->post("/konselor/laporan/{$reg->id}", $form + ['aksi' => 'ajukan'])->assertRedirect('/konselor/riwayat');
         $this->assertSame('Diajukan', $reg->fresh()->laporan->status());
         $this->actingAs($dewi)->post("/konselor/laporan/{$reg->id}", $form + ['aksi' => 'draf'])->assertForbidden();
-    }
-
-    public function test_admin_returns_with_note_and_approves(): void
-    {
-        [$a, $b] = LaporanKonseling::berstatus('Diajukan')->take(2)->get();
-
-        $this->actingAs($this->admin())->post("/admin/peninjauan/{$a->id}", ['aksi' => 'kembalikan'])->assertSessionHasErrors('catatan_revisi');
-        $this->actingAs($this->admin())->post("/admin/peninjauan/{$a->id}", ['aksi' => 'kembalikan', 'catatan_revisi' => 'Lengkapi rencana.']);
-        $this->assertSame('Revisi', $a->fresh()->status());
-
-        $this->actingAs($this->admin())->post("/admin/peninjauan/{$b->id}", ['aksi' => 'setujui']);
-        $this->assertSame('Disetujui', $b->fresh()->status());
-        $this->assertNotNull($b->fresh()->disetujui_pada);
-        $this->actingAs($this->admin())->post("/admin/peninjauan/{$b->id}", ['aksi' => 'setujui'])->assertForbidden();
+        $this->actingAs($this->admin())->get('/admin/laporan')->assertSee($reg->mahasiswa->nama); // langsung masuk tanpa persetujuan
     }
 
     public function test_admin_slot_overlap_is_rejected(): void

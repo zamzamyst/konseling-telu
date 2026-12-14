@@ -17,8 +17,8 @@ class KonselorController extends Controller
     {
         $sesi = $this->sesiSaya($request)->where('status', 'aktif')->with('mahasiswa', 'jenisLayanan', 'slot', 'laporan.statusLaporan')->get()
             ->sortBy(fn ($r) => $r->slot->mulai)->values();
-        // Perlu tindakan konselor: belum dilaporkan, masih draf, atau dikembalikan admin (sama dengan "menunggu perbaikan konselor" di admin)
-        $perlu = $sesi->filter(fn ($r) => $r->slot->mulai->isPast() && (! $r->laporan || in_array($r->laporan->status(), ['Draf', 'Revisi'], true)))->values();
+        // Perlu tindakan konselor: belum dilaporkan atau masih draf
+        $perlu = $sesi->filter(fn ($r) => $r->slot->mulai->isPast() && (! $r->laporan || ! $r->laporan->terkirim()))->values();
         $mendatang = $sesi->filter(fn ($r) => $r->slot->mulai->isFuture())->take(10)->values();
 
         return view('konselor.jadwal', compact('perlu', 'mendatang'));
@@ -28,7 +28,7 @@ class KonselorController extends Controller
     {
         $this->sesiMilikSaya($request, $registrasi);
         $laporan = $registrasi->laporan;
-        if ($laporan && ! in_array($laporan->status(), ['Draf', 'Revisi'], true)) {
+        if ($laporan?->terkirim()) {
             return redirect()->route('konselor.laporan.lihat', $registrasi);
         }
 
@@ -39,12 +39,12 @@ class KonselorController extends Controller
         ]);
     }
 
-    // FR-05 / FR-06: simpan draf atau ajukan ke admin. Validasi mengikuti DQ-01 dan DQ-02
+    // FR-05 / FR-06: simpan draf atau kirim ke admin. Validasi mengikuti DQ-01 dan DQ-02
     public function simpan(Request $request, Registrasi $registrasi)
     {
         $this->sesiMilikSaya($request, $registrasi);
         $laporan = $registrasi->laporan;
-        abort_if($laporan && ! in_array($laporan->status(), ['Draf', 'Revisi'], true), 403, 'Laporan yang sudah diajukan tidak dapat diubah.');
+        abort_if((bool) $laporan?->terkirim(), 403, 'Laporan yang sudah dikirim tidak dapat diubah.');
 
         $aktif = fn ($table) => Rule::exists($table, 'id')->where('aktif', true);
         $data = $request->validate([
@@ -73,7 +73,7 @@ class KonselorController extends Controller
         });
 
         return $ajukan
-            ? redirect()->route('konselor.riwayat')->with('status', 'Laporan diajukan ke admin untuk ditinjau.')
+            ? redirect()->route('konselor.riwayat')->with('status', 'Laporan terkirim ke admin.')
             : redirect()->route('konselor.laporan', $registrasi)->with('status', 'Draf tersimpan pukul '.now()->format('H.i').'.');
     }
 
@@ -89,11 +89,10 @@ class KonselorController extends Controller
     {
         $semua = LaporanKonseling::whereIn('registrasi_id', $this->sesiSaya($request)->select('id'))
             ->with('registrasi.mahasiswa', 'registrasi.slot', 'kategoriKeluhan', 'tingkatUrgensi', 'statusLaporan')->latest('updated_at')->get();
-        $tab = in_array($request->query('status'), ['Draf', 'Diajukan', 'Revisi', 'Disetujui'], true) ? $request->query('status') : null;
-        $daftar = $tab ? $semua->filter(fn ($l) => $l->status() === $tab)->values() : $semua;
-        $revisi = $semua->first(fn ($l) => $l->status() === 'Revisi');
+        $tab = in_array($request->query('status'), ['Draf', 'Terkirim'], true) ? $request->query('status') : null;
+        $daftar = $tab ? $semua->filter(fn ($l) => $l->terkirim() === ($tab === 'Terkirim'))->values() : $semua;
 
-        return view('konselor.riwayat', compact('semua', 'daftar', 'tab', 'revisi'));
+        return view('konselor.riwayat', compact('semua', 'daftar', 'tab'));
     }
 
     private function kategoriSaya(Request $request)

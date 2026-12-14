@@ -36,6 +36,11 @@ class Registrasi extends Model
         return $this->hasOne(LaporanKonseling::class);
     }
 
+    public function permintaanHasil(): HasOne
+    {
+        return $this->hasOne(PermintaanHasil::class);
+    }
+
     public function batasPembatalan()
     {
         return $this->slot->mulai->copy()->subHours(self::BATAS_PEMBATALAN_JAM);

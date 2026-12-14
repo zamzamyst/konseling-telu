@@ -18,7 +18,7 @@ class AuditLog extends Model
 
     public const AKSI = [
         'registrasi' => 'Registrasi sesi', 'pembatalan' => 'Membatalkan sesi', 'buat_draf' => 'Membuat draf laporan',
-        'ajukan_laporan' => 'Mengajukan laporan', 'kembalikan_laporan' => 'Mengembalikan laporan', 'setujui_laporan' => 'Menyetujui laporan',
+        'ajukan_laporan' => 'Mengirim laporan', 'minta_hasil' => 'Meminta hasil konseling', 'kembalikan_laporan' => 'Mengembalikan laporan', 'setujui_laporan' => 'Menyetujui laporan',
         'unduh_pdf' => 'Mengunduh PDF', 'login_admin' => 'Login admin', 'kelola_slot' => 'Mengelola slot', 'kelola_konselor' => 'Mengelola konselor',
         'kelola_master' => 'Mengelola master data',
     ];

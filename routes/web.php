@@ -24,8 +24,7 @@ Route::prefix('mahasiswa')->name('mahasiswa.')->middleware('peran:mahasiswa')->c
     Route::post('/registrasi/lepas', 'lepas')->name('lepas');
     Route::get('/riwayat', 'riwayat')->name('riwayat');
     Route::post('/riwayat/{registrasi}/batalkan', 'batalkan')->name('batalkan');
-    Route::get('/hasil/{laporan}', 'hasil')->name('hasil');
-    Route::get('/hasil/{laporan}/pdf', 'pdf')->name('hasil.pdf');
+    Route::post('/riwayat/{registrasi}/minta-hasil', 'mintaHasil')->name('minta');
 });
 
 Route::prefix('konselor')->name('konselor.')->middleware('peran:konselor')->controller(KonselorController::class)->group(function () {
@@ -40,10 +39,11 @@ Route::prefix('admin')->name('admin.')->middleware('peran:admin')->controller(Ad
     Route::redirect('/', '/admin/dashboard')->name('beranda');
     Route::get('/dashboard', 'dashboard')->name('dashboard');
     Route::get('/analisis', 'analisis')->name('analisis');
-    Route::get('/peninjauan', 'peninjauan')->name('peninjauan');
-    Route::get('/peninjauan/{laporan}', 'tinjau')->name('peninjauan.tinjau');
-    Route::get('/peninjauan/{laporan}/pdf', 'pdf')->name('peninjauan.pdf');
-    Route::post('/peninjauan/{laporan}', 'keputusan')->name('peninjauan.keputusan');
+    Route::get('/laporan', 'laporan')->name('laporan');
+    Route::get('/laporan/{laporan}', 'laporanLihat')->name('laporan.lihat');
+    Route::get('/laporan/{laporan}/pdf', 'pdf')->name('laporan.pdf');
+    Route::get('/permintaan', 'permintaan')->name('permintaan');
+    Route::get('/permintaan/{permintaan}', 'permintaanLihat')->name('permintaan.lihat');
     Route::get('/slot', 'slot')->name('slot');
     Route::post('/slot/{slot?}', 'slotSimpan')->name('slot.simpan');
     Route::post('/slot/{slot}/status', 'slotStatus')->name('slot.status');

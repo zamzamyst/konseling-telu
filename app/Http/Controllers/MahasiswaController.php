@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\AuditLog;
 use App\Models\JenisLayanan;
 use App\Models\Konselor;
-use App\Models\LaporanKonseling;
 use App\Models\Registrasi;
 use App\Models\SlotJadwal;
 use Illuminate\Database\QueryException;
@@ -20,10 +19,8 @@ class MahasiswaController extends Controller
         $sesi = $user->registrasi()->where('status', 'aktif')
             ->whereHas('slot', fn ($q) => $q->where('mulai', '>', now()))
             ->with('slot.konselor.pengguna', 'jenisLayanan')->get()->sortBy('slot.mulai')->first();
-        $hasil = LaporanKonseling::berstatus('Disetujui')->whereHas('registrasi', fn ($q) => $q->where('mahasiswa_id', $user->id))
-            ->with('registrasi.slot.konselor.pengguna', 'kategoriKeluhan')->latest('disetujui_pada')->first();
 
-        return view('mahasiswa.beranda', compact('user', 'sesi', 'hasil'));
+        return view('mahasiswa.beranda', compact('user', 'sesi'));
     }
 
     public function registrasi(Request $request)
@@ -109,7 +106,7 @@ class MahasiswaController extends Controller
 
     public function riwayat(Request $request)
     {
-        $semua = $request->user()->registrasi()->with('slot.konselor.pengguna', 'jenisLayanan', 'laporan.statusLaporan')->get()
+        $semua = $request->user()->registrasi()->with('slot.konselor.pengguna', 'jenisLayanan', 'permintaanHasil')->get()
             ->sortByDesc(fn ($r) => $r->slot->mulai)->values();
         $tab = in_array($request->query('status'), ['terjadwal', 'selesai', 'dibatalkan'], true) ? $request->query('status') : null;
         $daftar = $tab ? $semua->filter(fn ($r) => $r->statusSesi() === $tab)->values() : $semua;
@@ -130,23 +127,14 @@ class MahasiswaController extends Controller
         return redirect()->route('mahasiswa.riwayat')->with('status', 'Sesi dibatalkan. Slot dibuka kembali untuk mahasiswa lain.');
     }
 
-    public function hasil(Request $request, LaporanKonseling $laporan)
+    // Mahasiswa tidak melihat isi laporan; ia hanya meminta admin mengirimkan hasilnya
+    public function mintaHasil(Request $request, Registrasi $registrasi)
     {
-        $this->milikSendiriDanDisetujui($request, $laporan);
+        abort_unless($registrasi->mahasiswa_id === $request->user()->id && $registrasi->statusSesi() === 'selesai', 403);
+        if ($registrasi->permintaanHasil()->firstOrCreate([], ['diajukan_pada' => now()])->wasRecentlyCreated) {
+            AuditLog::catat('minta_hasil', 'registrasi', $registrasi->id);
+        }
 
-        return view('mahasiswa.hasil', ['laporan' => $laporan, 'r' => $laporan->untukTampilan()]);
-    }
-
-    public function pdf(Request $request, LaporanKonseling $laporan)
-    {
-        $this->milikSendiriDanDisetujui($request, $laporan);
-
-        return $laporan->unduhPdf();
-    }
-
-    // NFR-06: mahasiswa hanya melihat laporan miliknya yang sudah disetujui
-    private function milikSendiriDanDisetujui(Request $request, LaporanKonseling $laporan): void
-    {
-        abort_unless($laporan->registrasi->mahasiswa_id === $request->user()->id && $laporan->status() === 'Disetujui', 404);
+        return redirect()->route('mahasiswa.riwayat')->with('status', 'Permintaan terkirim. Admin Layanan Konseling akan menghubungi Anda.');
     }
 }

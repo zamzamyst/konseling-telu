@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Angka untuk dashboard admin. Semua agregat: tidak ada nama/NIM mahasiswa dan tidak ada isi keluhan.
- * Rentang dihitung dari tanggal sesi (slot_jadwal.mulai), kecuali waktu tinjau yang memakai tanggal persetujuan.
+ * Rentang dihitung dari tanggal sesi (slot_jadwal.mulai).
  * shortcut: baris diambil lalu dihitung di PHP agar sama di PostgreSQL dan SQLite (tes); pindahkan ke agregat SQL bila data > puluhan ribu baris.
  */
 final class Statistik
@@ -74,23 +74,8 @@ final class Statistik
             $panas[$r->mulai->isoWeekday()][$r->mulai->hour] = ($panas[$r->mulai->isoWeekday()][$r->mulai->hour] ?? 0) + 1;
         }
 
-        // Riwayat status laporan dari audit log (dipakai untuk waktu tinjau dan tingkat revisi)
-        $audit = DB::table('audit_log')->where('entitas', 'laporan_konseling')->whereIn('status_sesudah', ['Diajukan', 'Revisi'])
-            ->get(['entitas_id', 'status_sesudah', 'dibuat_pada'])->groupBy('entitas_id');
-
-        // Waktu tinjau: dari pengajuan terakhir sebelum disetujui sampai disetujui
-        $hariTinjau = $dalam(DB::table('laporan_konseling'), 'disetujui_pada')->get(['id', 'disetujui_pada'])
-            ->map(function ($l) use ($audit) {
-                $setuju = Carbon::parse($l->disetujui_pada);
-                $ajukan = collect($audit->get($l->id))->where('status_sesudah', 'Diajukan')
-                    ->map(fn ($a) => Carbon::parse($a->dibuat_pada))->filter(fn ($t) => $t->lte($setuju))->max();
-
-                return $ajukan ? $ajukan->diffInSeconds($setuju) / 86400 : null;
-            })->filter(fn ($h) => $h !== null);
-
-        // Tingkat revisi: dari laporan yang pernah diajukan, berapa yang pernah dikembalikan
-        $diajukan = $laporan->filter(fn ($r) => collect($audit->get($r->laporan_id))->contains('status_sesudah', 'Diajukan'));
-        $direvisi = $diajukan->filter(fn ($r) => collect($audit->get($r->laporan_id))->contains('status_sesudah', 'Revisi'));
+        // Laporan terkirim: punya catatan kirim di audit log
+        $terkirim = DB::table('audit_log')->where('entitas', 'laporan_konseling')->where('status_sesudah', 'Diajukan')->pluck('entitas_id')->flip();
 
         return [
             'terlaksana' => $terlaksana->count(),
@@ -104,10 +89,7 @@ final class Statistik
             'kategori' => self::gabungkanKecil($laporan->countBy('kategori')->sortDesc()->all()),
             'urgensi' => $laporan->sortBy('urgensi_id')->countBy('urgensi')->all(),
             'panas' => $panas,
-            'hariTinjau' => $hariTinjau->isNotEmpty() ? $hariTinjau->avg() : null,
-            'jumlahTinjau' => $hariTinjau->count(),
-            'tingkatRevisi' => $diajukan->count() > 0 ? $direvisi->count() / $diajukan->count() : null,
-            'jumlahLaporan' => $diajukan->count(),
+            'jumlahLaporan' => $laporan->filter(fn ($r) => $terkirim->has($r->laporan_id))->count(),
         ];
     }
 

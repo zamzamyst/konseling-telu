@@ -5,60 +5,50 @@
     $tabs = [null => 'Semua ('.$semua->count().')', 'terjadwal' => 'Terjadwal ('.$hitung('terjadwal').')', 'selesai' => 'Selesai ('.$hitung('selesai').')', 'dibatalkan' => 'Dibatalkan ('.$hitung('dibatalkan').')'];
 @endphp
 <x-layouts.app title="Riwayat Konseling" role="mahasiswa" active="riwayat">
-    <x-page-header title="Riwayat Konseling" subtitle="Semua sesi Anda. Hasil konseling dapat diunduh setelah laporan disetujui admin." />
+    <x-page-header title="Riwayat Konseling" subtitle="Semua sesi Anda. Untuk sesi yang sudah selesai, Anda dapat meminta hasil konseling ke admin." />
 
     <x-filter-tabs :items="$tabs" :active="$tab" route="mahasiswa.riwayat" param="status" />
 
     <x-table>
         <x-slot:head>
-            <th>Tanggal sesi</th><th>Konselor</th><th>Layanan</th><th>Status sesi</th><th>Hasil konseling</th><th class="text-right">Aksi</th>
+            <th>Tanggal sesi</th><th>Konselor</th><th>Layanan</th><th>Status sesi</th><th class="text-right">Aksi</th>
         </x-slot:head>
         @forelse ($daftar as $r)
-            @php
-                $status = $r->statusSesi();
-                $laporan = $r->laporan;
-                $hasil = $laporan?->statusLaporan->nama === 'Disetujui' ? 'tersedia' : ($status === 'selesai' ? 'menunggu' : null);
-            @endphp
+            @php $status = $r->statusSesi(); @endphp
             <tr>
                 <td><x-person :name="$r->slot->mulai->translatedFormat('l, j M Y')" :meta="$r->slot->mulai->format('H.i').'–'.$r->slot->selesai->format('H.i').' WIB'" /></td>
                 <td>{{ $r->slot->konselor->pengguna->nama }}</td>
                 <td>{{ $r->jenisLayanan->nama }}</td>
                 <td><x-badge :tone="$statusBadge[$status][0]">{{ $statusBadge[$status][1] }}</x-badge></td>
-                <td>
-                    @if ($hasil === 'tersedia')
-                        <x-badge tone="success">Tersedia</x-badge>
-                    @elseif ($hasil === 'menunggu')
-                        <x-badge>Menunggu</x-badge>
-                    @else
-                        <span class="text-text-disabled">—</span>
-                    @endif
-                </td>
                 <td class="text-right">
                     @if ($r->bisaDibatalkan())
                         <div class="inline-flex flex-col items-end gap-1.5">
                             <x-button variant="ghost" :href="route('mahasiswa.riwayat', ['batal' => $r->id])">Batalkan</x-button>
                             <span class="text-[11px] text-text-secondary">Batas: {{ $r->batasPembatalan()->translatedFormat('j M Y, H.i') }}</span>
                         </div>
-                    @elseif ($hasil === 'tersedia')
-                        <div class="inline-flex flex-wrap justify-end gap-2">
-                            <x-button variant="ghost" :href="route('mahasiswa.hasil', $laporan)">Lihat</x-button>
-                            <x-button variant="secondary" :href="route('mahasiswa.hasil.pdf', $laporan)"><x-icon name="download" class="size-4" />Unduh PDF</x-button>
+                    @elseif ($status === 'selesai' && $r->permintaanHasil)
+                        <div class="inline-flex flex-col items-end gap-1.5">
+                            <x-badge tone="success">Permintaan terkirim</x-badge>
+                            <span class="text-[11px] text-text-secondary">{{ $r->permintaanHasil->diajukan_pada->translatedFormat('j M Y, H.i') }}</span>
                         </div>
-                    @elseif ($hasil === 'menunggu')
-                        <x-button disabled>Unduh PDF</x-button>
+                    @elseif ($status === 'selesai')
+                        <form method="post" action="{{ route('mahasiswa.minta', $r) }}">
+                            @csrf
+                            <x-button type="submit" variant="secondary">Minta Hasil Konseling</x-button>
+                        </form>
                     @else
                         <span class="text-text-disabled">—</span>
                     @endif
                 </td>
             </tr>
         @empty
-            <tr><td colspan="6" class="text-center text-text-secondary">Belum ada sesi pada kategori ini.</td></tr>
+            <tr><td colspan="5" class="text-center text-text-secondary">Belum ada sesi pada kategori ini.</td></tr>
         @endforelse
     </x-table>
 
     <div class="flex flex-col gap-2">
         <x-note tone="info">Pembatalan dapat dilakukan paling lambat 12 jam sebelum sesi dimulai. Contoh: sesi pukul 10.00 dapat dibatalkan sampai pukul 22.00 sehari sebelumnya. Slot yang dibatalkan akan dibuka kembali untuk mahasiswa lain.</x-note>
-        <x-note tone="primary">Hasil konseling bersifat rahasia dan hanya dapat diakses oleh Anda, konselor, dan admin.</x-note>
+        <x-note tone="primary">Hasil konseling bersifat rahasia. Setelah Anda mengajukan permintaan, admin mengirimkannya lewat jalur pribadi.</x-note>
     </div>
 
     <x-slot:modal>

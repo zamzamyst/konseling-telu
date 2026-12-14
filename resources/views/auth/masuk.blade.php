@@ -17,7 +17,7 @@
         <fieldset class="flex min-w-0 flex-col gap-3">
             <legend class="sr-only">Peran</legend>
             @foreach ([
-                ['mahasiswa', 'Mahasiswa', 'Daftar sesi konseling dan unduh hasil konseling.', 'calendar-plus', true],
+                ['mahasiswa', 'Mahasiswa', 'Daftar sesi konseling dan lihat riwayatnya.', 'calendar-plus', true],
                 ['konselor', 'Konselor', 'Lihat jadwal sesi dan isi laporan hasil konseling.', 'clipboard-list', false],
             ] as [$value, $label, $desc, $icon, $checked])
                 <label class="group flex cursor-pointer items-center gap-4 rounded-lg bg-surface-muted/80 p-4 ring-1 ring-inset ring-transparent transition-[transform,background-color,box-shadow] duration-200 ease-spring hover:bg-surface hover:ring-border-strong active:scale-[.98] has-checked:bg-primary-subtle has-checked:ring-2 has-checked:ring-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary">
