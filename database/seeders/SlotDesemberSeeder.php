@@ -20,12 +20,14 @@ class SlotDesemberSeeder extends Seeder
 
     public const LIBUR = ['2026-12-25'];
 
+    public const BULAN = '2026-12';
+
     public function run(): void
     {
         $dibuat = $dilewati = 0;
         foreach (Konselor::where('aktif', true)->pluck('id') as $konselorId) {
-            for ($d = Carbon::parse('2026-12-01'); $d->month === 12; $d->addDay()) {
-                if (! $d->isWeekday() || in_array($d->toDateString(), self::LIBUR, true)) {
+            for ($d = Carbon::parse(static::BULAN.'-01'); $d->format('Y-m') === static::BULAN; $d->addDay()) {
+                if (! $d->isWeekday() || in_array($d->toDateString(), static::LIBUR, true)) {
                     continue;
                 }
                 foreach (self::JAM_MULAI as $jam) {
@@ -43,6 +45,6 @@ class SlotDesemberSeeder extends Seeder
                 }
             }
         }
-        $this->command?->info("Slot Desember: $dibuat dibuat, $dilewati dilewati karena bentrok.");
+        $this->command?->info("Slot ".static::BULAN.": $dibuat dibuat, $dilewati dilewati karena bentrok.");
     }
 }

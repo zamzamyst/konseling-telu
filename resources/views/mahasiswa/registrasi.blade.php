@@ -11,8 +11,7 @@
 <x-layouts.app title="Registrasi Konseling" role="mahasiswa" active="registrasi">
     <x-page-header title="Registrasi Konseling" subtitle="Pilih konselor dan jadwal yang tersedia. Satu slot hanya dapat digunakan oleh satu mahasiswa." />
 
-    <div class="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <x-card class="flex flex-col gap-5">
+    <x-card class="flex flex-col gap-5">
             <h2 class="flex items-center gap-3 text-[15px] font-semibold">
                 <span class="flex size-8 items-center justify-center rounded-full bg-primary text-sm text-text-on-primary">1</span>
                 Pilih konselor dan jenis layanan
@@ -26,9 +25,14 @@
                 <noscript><x-button type="submit" variant="secondary">Terapkan</x-button></noscript>
             </form>
 
-            <h2 class="mt-3 flex items-center gap-3 border-t border-white/80 pt-7 text-[15px] font-semibold">
+    </x-card>
+
+    <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div class="flex min-w-0 flex-col gap-6">
+        <x-card class="flex flex-col gap-5">
+            <h2 class="flex items-center gap-3 text-[15px] font-semibold">
                 <span class="flex size-8 items-center justify-center rounded-full bg-primary text-sm text-text-on-primary">2</span>
-                Pilih tanggal dan waktu
+                Pilih tanggal
             </h2>
             @if ($days->isEmpty())
                 <x-note>Konselor ini belum memiliki slot yang tersedia. Pilih konselor lain.</x-note>
@@ -76,6 +80,17 @@
                 @foreach ($sesiSaya as $s)
                     <x-note tone="success" class="text-[13px]">{{ $s->keteranganMinggu() }}</x-note>
                 @endforeach
+            @endif
+        </x-card>
+
+        <x-card class="flex flex-col gap-5">
+            <h2 class="flex items-center gap-3 text-[15px] font-semibold">
+                <span class="flex size-8 items-center justify-center rounded-full bg-primary text-sm text-text-on-primary">3</span>
+                Pilih sesi
+            </h2>
+            @if ($slots->isEmpty())
+                <x-note>Belum ada sesi yang bisa dipilih.</x-note>
+            @else
                 {{-- Memilih slot = POST tahan: slot dikunci sementara untuk Anda agar tidak diambil mahasiswa lain --}}
                 <form method="post" action="{{ route('mahasiswa.tahan') }}" data-keep-scroll class="grid grid-cols-2 gap-3 sm:grid-cols-4">
                     @csrf
@@ -95,8 +110,9 @@
                 </ul>
             @endif
         </x-card>
+        </div>
 
-        <x-card tone="ivory" class="flex flex-col gap-1 xl:sticky xl:top-8">
+        <x-card tone="ivory" class="flex flex-col gap-1 lg:sticky! lg:top-8">
             <h2 class="mb-1 text-xl font-bold tracking-tight">Ringkasan</h2>
             @if ($dipilih)
                 <dl class="divide-y divide-text/10">
