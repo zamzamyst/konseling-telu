@@ -33,16 +33,30 @@
             @if ($days->isEmpty())
                 <x-note>Konselor ini belum memiliki slot yang tersedia. Pilih konselor lain.</x-note>
             @else
-                <div class="grid grid-cols-5 gap-2">
-                    @foreach ($days as $day)
-                        @php $d = \Illuminate\Support\Carbon::parse($day); @endphp
-                        <x-day-chip :day="$d->translatedFormat('D')" :date="$d->day" :month="$d->translatedFormat('M')" :selected="$day === $tanggal"
-                            :state="$tanggalSaya->contains($day) ? 'terdaftar' : ($bebas->contains($day) ? null : 'tutup')"
-                            :href="route('mahasiswa.registrasi', [...$query, 'tanggal' => $day])" />
-                    @endforeach
-                </div>
-                @foreach ($sesiSaya as $s)
-                    <x-note tone="success" class="text-[13px]">{{ $s->keteranganMinggu() }}</x-note>
+                {{-- Kalender per bulan: kolom Senin–Jumat, mulai dari minggu berjalan --}}
+                @foreach ($days->merge($tanggalSaya)->unique()->sort()->groupBy(fn ($d) => substr($d, 0, 7)) as $tanggalBulan)
+                    @php
+                        $bulan = \Illuminate\Support\Carbon::parse($tanggalBulan->first())->startOfMonth();
+                        $senin = $bulan->copy()->startOfWeek()->max(now()->startOfWeek());
+                        $akhir = \Illuminate\Support\Carbon::parse($tanggalBulan->last());
+                    @endphp
+                    <div class="flex flex-col gap-2">
+                        <h3 class="rounded-full bg-primary-subtle py-2 text-center text-sm font-semibold text-primary">{{ $bulan->translatedFormat('F Y') }}</h3>
+                        <div class="grid grid-cols-5 gap-2">
+                            @for (; $senin->lte($akhir); $senin->addWeek())
+                                @for ($i = 0; $i < 5; $i++)
+                                    @php $d = $senin->copy()->addDays($i); $day = $d->toDateString(); @endphp
+                                    @if ($d->isSameMonth($bulan))
+                                        <x-day-chip :day="$d->translatedFormat('D')" :date="$d->day" :selected="$day === $tanggal"
+                                            :state="$tanggalSaya->contains($day) ? 'terdaftar' : ($bebas->contains($day) ? null : 'tutup')"
+                                            :href="route('mahasiswa.registrasi', [...$query, 'tanggal' => $day])" />
+                                    @else
+                                        <span aria-hidden="true"></span>
+                                    @endif
+                                @endfor
+                            @endfor
+                        </div>
+                    </div>
                 @endforeach
                 {{-- Memilih slot = POST tahan: slot dikunci sementara untuk Anda agar tidak diambil mahasiswa lain --}}
                 <form method="post" action="{{ route('mahasiswa.tahan') }}" data-keep-scroll class="grid grid-cols-2 gap-3 sm:grid-cols-4">

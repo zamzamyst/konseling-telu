@@ -148,6 +148,9 @@ class AdminController extends Controller
             'jam_selesai' => 'required|date_format:H:i|after:jam_mulai',
             'lokasi' => 'required|string|max:100',
         ]);
+        if (Carbon::parse($data['tanggal'])->isWeekend()) {
+            return back()->withInput()->withErrors(['tanggal' => 'Slot hanya dapat dibuat pada hari kerja (Senin–Jumat).']);
+        }
         $mulai = Carbon::parse("{$data['tanggal']} {$data['jam_mulai']}");
         $selesai = Carbon::parse("{$data['tanggal']} {$data['jam_selesai']}");
         $bentrok = SlotJadwal::where('konselor_id', $data['konselor_id'])->where('aktif', true)

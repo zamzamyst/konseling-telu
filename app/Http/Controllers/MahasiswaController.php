@@ -41,7 +41,8 @@ class MahasiswaController extends Controller
         $tanggalSaya = $sesiSaya->map(fn ($r) => $r->slot->mulai->toDateString());
         $mingguTerisi = $sesiSaya->map(fn ($r) => $r->slot->mulai->format('o-W'));
         $days = $upcoming->map(fn ($s) => $s->mulai->toDateString())
-            ->merge($tanggalSaya->filter(fn ($d) => $d >= now()->toDateString()))->unique()->sort()->values();
+            ->merge($tanggalSaya->filter(fn ($d) => $d >= now()->toDateString()))->unique()
+            ->reject(fn ($d) => Carbon::parse($d)->isWeekend())->sort()->values(); // kalender hanya Senin–Jumat
         $bebas = $days->reject(fn ($d) => $mingguTerisi->contains(Carbon::parse($d)->format('o-W')))->values();
         $tanggal = $bebas->contains($request->query('tanggal')) ? $request->query('tanggal') : $bebas->first();
         $slots = $upcoming->filter(fn ($s) => $s->mulai->toDateString() === $tanggal)->values();

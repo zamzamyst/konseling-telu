@@ -385,6 +385,7 @@ class ScreensTest extends TestCase
         $this->post('/mahasiswa/registrasi/tahan', ['slot_jadwal_id' => $jumat->id])->assertSessionHasErrors('slot');
         $this->get('/mahasiswa/registrasi?konselor=2&tanggal=2027-03-05')->assertSee('Satu minggu hanya untuk satu sesi')
             ->assertViewHas('tanggal', '2027-03-08') // diarahkan ke minggu yang kosong
+            ->assertSeeInOrder(['Maret 2027', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum'])
             ->assertViewHas('bebas', fn ($b) => ! $b->contains('2027-03-05'))
             ->assertDontSee('name="slot_jadwal_id" value="'.$jumat->id.'"', false);
         $this->assertFalse($jumat->registrasiAktif()->exists());
@@ -449,6 +450,8 @@ class ScreensTest extends TestCase
         $form = ['konselor_id' => $dewi->id, 'tanggal' => '2026-12-21', 'jam_mulai' => '09:00', 'jam_selesai' => '10:00', 'lokasi' => 'Onsite, Ruang Konseling'];
         $this->actingAs($this->admin())->post('/admin/slot', $form)->assertSessionHas('status');
         $this->actingAs($this->admin())->post('/admin/slot', ['jam_mulai' => '09:00', 'jam_selesai' => '11:00'] + $form)->assertSessionHasErrors('jam_mulai');
+        // Sabtu ditolak: kalender mahasiswa hanya Senin–Jumat
+        $this->post('/admin/slot', ['tanggal' => '2026-12-19'] + $form)->assertSessionHasErrors('tanggal');
     }
 
     public function test_admin_registers_counselor_with_campus_email_only(): void
