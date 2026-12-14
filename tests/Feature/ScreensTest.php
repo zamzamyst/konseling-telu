@@ -27,6 +27,15 @@ class ScreensTest extends TestCase
     private function konselor(): User { return User::where('email', 'nurul.astria@telkomuniversity.ac.id')->first(); }
     private function admin(): User { return User::where('email', 'admin.konseling@telkomuniversity.ac.id')->first(); }
 
+    private function slotBebas(int $jumlah = 1)
+    {
+        $uji = [$this->mahasiswa()->id, User::where('peran', 'mahasiswa')->where('id', '!=', $this->mahasiswa()->id)->first()->id];
+        $slots = SlotJadwal::where('aktif', true)->where('mulai', '>', now()->addDay())->doesntHave('registrasiAktif')->orderBy('mulai')->get()
+            ->filter(fn ($s) => ! Registrasi::diMinggu($uji[0], $s->mulai) && ! Registrasi::diMinggu($uji[1], $s->mulai))->values();
+
+        return $jumlah === 1 ? $slots->first() : $slots->take($jumlah);
+    }
+
     public function test_every_screen_renders_for_its_role(): void
     {
         $rizky = $this->mahasiswa();
@@ -309,7 +318,7 @@ class ScreensTest extends TestCase
 
     public function test_registration_succeeds_once_and_second_student_is_rejected(): void
     {
-        $slot = SlotJadwal::where('aktif', true)->where('mulai', '>', now()->addDay())->doesntHave('registrasiAktif')->first();
+        $slot = $this->slotBebas();
         $form = ['slot_jadwal_id' => $slot->id, 'jenis_layanan_id' => 1];
 
         $this->actingAs($this->mahasiswa())->post('/mahasiswa/registrasi', $form)->assertSessionHas('berhasil');
@@ -322,7 +331,7 @@ class ScreensTest extends TestCase
 
     public function test_selected_slot_is_held_until_confirm_and_other_student_is_rejected(): void
     {
-        $slot = SlotJadwal::where('aktif', true)->where('mulai', '>', now()->addDay())->doesntHave('registrasiAktif')->first();
+        $slot = $this->slotBebas();
         $rizky = $this->mahasiswa();
         $other = User::where('peran', 'mahasiswa')->where('id', '!=', $rizky->id)->first();
 
@@ -362,28 +371,39 @@ class ScreensTest extends TestCase
         $this->assertTrue(SlotJadwal::tahan($a->id, $other->id));
     }
 
-    public function test_student_cannot_book_two_sessions_at_the_same_time(): void
+    public function test_one_session_per_week(): void
     {
         $rizky = $this->mahasiswa();
-        $mine = $rizky->registrasi()->where('status', 'aktif')->whereHas('slot', fn ($q) => $q->where('mulai', '>', now()))->first()->slot;
-        $sameTime = SlotJadwal::where('mulai', $mine->mulai)->where('konselor_id', '!=', $mine->konselor_id)->doesntHave('registrasiAktif')->first()
-            ?? SlotJadwal::create(['konselor_id' => \App\Models\Konselor::where('id', '!=', $mine->konselor_id)->value('id'), 'mulai' => $mine->mulai, 'selesai' => $mine->selesai]);
+        Carbon::setTestNow('2027-03-01 08:00:00'); // Senin di minggu yang masih kosong
+        $buat = fn ($konselor, $mulai) => SlotJadwal::create(['konselor_id' => $konselor, 'mulai' => $mulai, 'selesai' => Carbon::parse($mulai)->addHour()]);
+        [$rabu, $jumat, $senin] = [$buat(1, '2027-03-03 09:00'), $buat(2, '2027-03-05 09:00'), $buat(2, '2027-03-08 09:00')];
+        $daftar = fn ($slot) => $this->actingAs($rizky)->post('/mahasiswa/registrasi', ['slot_jadwal_id' => $slot->id, 'jenis_layanan_id' => 1]);
 
-        $this->actingAs($rizky)->post('/mahasiswa/registrasi', ['slot_jadwal_id' => $sameTime->id, 'jenis_layanan_id' => 1])->assertSessionHasErrors('slot');
-        $this->assertFalse($sameTime->registrasiAktif()->exists());
+        $daftar($rabu)->assertSessionHas('berhasil');
+        // Hari dan konselor lain di minggu yang sama ditolak, baik saat memilih maupun mendaftar
+        $daftar($jumat)->assertSessionHasErrors('slot');
+        $this->post('/mahasiswa/registrasi/tahan', ['slot_jadwal_id' => $jumat->id])->assertSessionHasErrors('slot');
+        $this->get('/mahasiswa/registrasi?konselor=2&tanggal=2027-03-05')->assertSee('Satu minggu hanya untuk satu sesi')->assertDontSee('name="slot_jadwal_id" value="'.$jumat->id.'"', false);
+        $this->assertFalse($jumat->registrasiAktif()->exists());
+        // Senin minggu berikutnya sudah boleh
+        $daftar($senin)->assertSessionHas('berhasil');
+        // Sesi yang dibatalkan tidak dihitung
+        $reg = $rabu->registrasiAktif()->first();
+        $this->post("/mahasiswa/riwayat/{$reg->id}/batalkan")->assertSessionHas('status');
+        $daftar($jumat)->assertSessionHas('berhasil');
     }
 
-    public function test_cancellation_respects_12_hour_limit_and_ownership(): void
+    public function test_cancellation_is_allowed_until_midnight_before_the_session_day(): void
     {
         $rizky = $this->mahasiswa();
         $reg = $rizky->registrasi()->where('status', 'aktif')->whereHas('slot', fn ($q) => $q->where('mulai', '>', now()))->first();
 
         $this->actingAs(User::where('peran', 'mahasiswa')->where('id', '!=', $rizky->id)->first())->post("/mahasiswa/riwayat/{$reg->id}/batalkan")->assertForbidden();
 
-        Carbon::setTestNow($reg->slot->mulai->copy()->subHours(11));
+        Carbon::setTestNow($reg->slot->mulai->copy()->startOfDay());
         $this->actingAs($rizky)->post("/mahasiswa/riwayat/{$reg->id}/batalkan")->assertSessionHasErrors('batal');
 
-        Carbon::setTestNow($reg->slot->mulai->copy()->subHours(13));
+        Carbon::setTestNow($reg->slot->mulai->copy()->startOfDay()->subSecond());
         $this->actingAs($rizky)->post("/mahasiswa/riwayat/{$reg->id}/batalkan")->assertSessionHas('status');
         $this->assertSame('dibatalkan', $reg->fresh()->status);
     }

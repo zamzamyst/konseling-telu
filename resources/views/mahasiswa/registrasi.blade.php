@@ -40,6 +40,9 @@
                             :href="route('mahasiswa.registrasi', [...$query, 'tanggal' => $day])" />
                     @endforeach
                 </div>
+                @if ($sesiMinggu)
+                    <x-note tone="warning" class="text-[13px]">{{ $sesiMinggu->keteranganMinggu() }} Pilih tanggal di minggu lain.</x-note>
+                @endif
                 {{-- Memilih slot = POST tahan: slot dikunci sementara untuk Anda agar tidak diambil mahasiswa lain --}}
                 <form method="post" action="{{ route('mahasiswa.tahan') }}" data-keep-scroll class="grid grid-cols-2 gap-3 sm:grid-cols-4">
                     @csrf
@@ -48,7 +51,7 @@
                     @endforeach
                     @foreach ($slots as $slot)
                         <x-time-slot :time="$slot->mulai->format('H.i')" :value="$slot->id"
-                            :status="$slot->registrasiAktif ? 'terisi' : ($dipilih?->id === $slot->id ? 'dipilih' : ($slot->ditahanOrangLain(auth()->id()) ? 'ditahan' : 'tersedia'))" />
+                            :status="$slot->registrasiAktif ? 'terisi' : ($sesiMinggu ? 'tutup' : ($dipilih?->id === $slot->id ? 'dipilih' : ($slot->ditahanOrangLain(auth()->id()) ? 'ditahan' : 'tersedia')))" />
                     @endforeach
                 </form>
                 <ul class="flex flex-wrap gap-x-5 gap-y-2 text-xs text-text-secondary">
@@ -89,7 +92,7 @@
                     <x-button type="submit" variant="ghost" class="w-full">Batalkan pilihan</x-button>
                 </form>
             @endif
-            <p class="mt-2 text-center text-xs text-text-secondary">Pembatalan dapat dilakukan paling lambat 12 jam sebelum sesi dimulai.</p>
+            <p class="mt-2 text-center text-xs text-text-secondary">Satu sesi per minggu. Pembatalan paling lambat sehari sebelum sesi, sebelum pukul 00.00.</p>
         </x-card>
     </div>
 
@@ -104,7 +107,7 @@
                         </div>
                     @endforeach
                 </dl>
-                <x-note tone="warning" class="mt-4">Pembatalan dapat dilakukan paling lambat {{ $dipilih->mulai->copy()->subHours(12)->translatedFormat('l, j M Y \p\u\k\u\l H.i') }} WIB (12 jam sebelum sesi).</x-note>
+                <x-note tone="warning" class="mt-4">Pembatalan dapat dilakukan paling lambat {{ \App\Models\Registrasi::batasUntuk($dipilih->mulai)->translatedFormat('l, j M Y \p\u\k\u\l H.i') }} WIB (sehari sebelum sesi).</x-note>
                 <form method="post" action="{{ route('mahasiswa.daftar') }}" class="mt-4 flex justify-end gap-3">
                     @csrf
                     <input type="hidden" name="slot_jadwal_id" value="{{ $dipilih->id }}">

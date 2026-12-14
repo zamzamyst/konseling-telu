@@ -43,7 +43,7 @@
 
                 <div class="relative flex flex-wrap items-center justify-between gap-4">
                     @if ($sesi->bisaDibatalkan())
-                        <p class="max-w-[46ch] text-xs leading-relaxed text-text-on-primary/75">Bisa dibatalkan sampai {{ $sesi->batasPembatalan()->translatedFormat('l, j F \p\u\k\u\l H.i') }} WIB (12 jam sebelum sesi).</p>
+                        <p class="max-w-[46ch] text-xs leading-relaxed text-text-on-primary/75">Bisa dibatalkan sampai {{ $sesi->batasPembatalan()->translatedFormat('l, j F \p\u\k\u\l H.i') }} WIB (sehari sebelum sesi).</p>
                     @endif
                     <div class="ml-auto flex flex-wrap gap-3">
                         @if ($sesi->bisaDibatalkan())

@@ -2,14 +2,13 @@
 
 namespace App\Models;
 
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Registrasi extends Model
 {
-    public const BATAS_PEMBATALAN_JAM = 12; // keputusan sementara (PRD §12): batal paling lambat 12 jam sebelum sesi
-
     protected $table = 'registrasi';
 
     protected $fillable = ['slot_jadwal_id', 'mahasiswa_id', 'jenis_layanan_id', 'status', 'dibatalkan_pada'];
@@ -41,14 +40,33 @@ class Registrasi extends Model
         return $this->hasOne(PermintaanHasil::class);
     }
 
+    // Aturan mitra: satu mahasiswa satu sesi per minggu (Senin–Minggu menurut tanggal sesi); sesi batal tidak dihitung
+    public static function diMinggu(int $mahasiswaId, CarbonInterface $tanggal): ?self
+    {
+        return self::where('mahasiswa_id', $mahasiswaId)->where('status', 'aktif')
+            ->whereHas('slot', fn ($q) => $q->whereBetween('mulai', [$tanggal->copy()->startOfWeek(), $tanggal->copy()->endOfWeek()]))
+            ->with('slot.konselor.pengguna')->first();
+    }
+
+    public function keteranganMinggu(): string
+    {
+        return 'Anda sudah punya sesi di minggu ini: '.$this->slot->mulai->translatedFormat('l, j M Y').' dengan '.$this->slot->konselor->pengguna->nama.'. Satu minggu hanya untuk satu sesi.';
+    }
+
+    // Aturan mitra: batal sebelum pukul 00.00 di hari konseling
     public function batasPembatalan()
     {
-        return $this->slot->mulai->copy()->subHours(self::BATAS_PEMBATALAN_JAM);
+        return self::batasUntuk($this->slot->mulai);
+    }
+
+    public static function batasUntuk(CarbonInterface $mulai): CarbonInterface
+    {
+        return $mulai->copy()->startOfDay()->subMinute();
     }
 
     public function bisaDibatalkan(): bool
     {
-        return $this->status === 'aktif' && now()->lt($this->batasPembatalan());
+        return $this->status === 'aktif' && now()->lt($this->slot->mulai->copy()->startOfDay());
     }
 
     // terjadwal | selesai | dibatalkan (untuk tampilan riwayat mahasiswa)

@@ -53,7 +53,7 @@
     {{ $daftar->links() }}
 
     <div class="flex flex-col gap-2">
-        <x-note tone="info">Pembatalan dapat dilakukan paling lambat 12 jam sebelum sesi dimulai. Contoh: sesi pukul 10.00 dapat dibatalkan sampai pukul 22.00 sehari sebelumnya. Slot yang dibatalkan akan dibuka kembali untuk mahasiswa lain.</x-note>
+        <x-note tone="info">Pembatalan paling lambat sehari sebelum sesi, sebelum pukul 00.00. Contoh: sesi hari Rabu dapat dibatalkan sampai Selasa pukul 23.59. Slot yang dibatalkan akan dibuka kembali untuk mahasiswa lain.</x-note>
         <x-note tone="primary">Hasil konseling bersifat rahasia. Setelah Anda mengajukan permintaan, admin mengirimkannya lewat jalur pribadi.</x-note>
     </div>
 
