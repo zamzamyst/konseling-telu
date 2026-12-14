@@ -389,6 +389,8 @@ class ScreensTest extends TestCase
             ->assertViewHas('bebas', fn ($b) => ! $b->contains('2027-03-05'))
             ->assertDontSee('name="slot_jadwal_id" value="'.$jumat->id.'"', false);
         $this->assertFalse($jumat->registrasiAktif()->exists());
+        session()->forget('errors');
+        $this->get('/mahasiswa/registrasi')->assertSee('Satu minggu hanya untuk satu sesi');
         // Senin minggu berikutnya sudah boleh
         $daftar($senin)->assertSessionHas('berhasil');
         // Sesi yang dibatalkan tidak dihitung

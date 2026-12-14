@@ -145,3 +145,16 @@ if (pilihSemua) {
     pilihan.forEach((c) => c.addEventListener('change', segarkan));
     segarkan();
 }
+
+// Kalender registrasi: tampilkan satu bulan, pindah dengan tombol sebelumnya/berikutnya
+const bulanKalender = [...document.querySelectorAll('[data-kalender] [data-bulan]')];
+if (bulanKalender.length) {
+    let aktif = Math.max(0, bulanKalender.findIndex((b) => b.hasAttribute('data-aktif')));
+    const tampil = () => bulanKalender.forEach((b, i) => { b.hidden = i !== aktif; });
+    bulanKalender.forEach((b) => b.querySelectorAll('[data-geser]').forEach((t) => t.addEventListener('click', () => {
+        aktif += Number(t.dataset.geser);
+        tampil();
+        bulanKalender[aktif].querySelector(`[data-geser="${t.dataset.geser}"]:not(:disabled), [data-geser]:not(:disabled)`)?.focus();
+    })));
+    tampil();
+}

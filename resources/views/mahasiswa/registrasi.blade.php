@@ -33,30 +33,48 @@
             @if ($days->isEmpty())
                 <x-note>Konselor ini belum memiliki slot yang tersedia. Pilih konselor lain.</x-note>
             @else
-                {{-- Kalender per bulan: kolom Senin–Jumat, mulai dari minggu berjalan --}}
-                @foreach ($days->merge($tanggalSaya)->unique()->sort()->groupBy(fn ($d) => substr($d, 0, 7)) as $tanggalBulan)
-                    @php
-                        $bulan = \Illuminate\Support\Carbon::parse($tanggalBulan->first())->startOfMonth();
-                        $senin = $bulan->copy()->startOfWeek()->max(now()->startOfWeek());
-                        $akhir = \Illuminate\Support\Carbon::parse($tanggalBulan->last());
-                    @endphp
-                    <div class="flex flex-col gap-2">
-                        <h3 class="rounded-full bg-primary-subtle py-2 text-center text-sm font-semibold text-primary">{{ $bulan->translatedFormat('F Y') }}</h3>
-                        <div class="grid grid-cols-5 gap-2">
-                            @for (; $senin->lte($akhir); $senin->addWeek())
-                                @for ($i = 0; $i < 5; $i++)
-                                    @php $d = $senin->copy()->addDays($i); $day = $d->toDateString(); @endphp
-                                    @if ($d->isSameMonth($bulan))
-                                        <x-day-chip :day="$d->translatedFormat('D')" :date="$d->day" :selected="$day === $tanggal"
-                                            :state="$tanggalSaya->contains($day) ? 'terdaftar' : ($bebas->contains($day) ? null : 'tutup')"
-                                            :href="route('mahasiswa.registrasi', [...$query, 'tanggal' => $day])" />
-                                    @else
-                                        <span aria-hidden="true"></span>
-                                    @endif
+                {{-- Kalender: satu bulan tampil, kolom Senin–Jumat, mulai dari minggu berjalan. Tanpa JS semua bulan tampil --}}
+                @php
+                    $perBulan = $days->merge($tanggalSaya)->unique()->sort()->groupBy(fn ($d) => substr($d, 0, 7));
+                    $bulanAktif = substr($tanggal ?? $perBulan->first()->first(), 0, 7);
+                    $libur = ['12-25', '01-01']; // shortcut: hanya libur tanggal tetap; pakai tabel hari libur bila perlu
+                @endphp
+                <div data-kalender class="rounded-lg border border-border bg-surface p-3 font-kalender sm:p-4">
+                    @foreach ($perBulan as $kunci => $tanggalBulan)
+                        @php
+                            $bulan = \Illuminate\Support\Carbon::parse($kunci.'-01');
+                            $senin = $bulan->copy()->startOfWeek()->max(now()->startOfWeek());
+                            $akhir = \Illuminate\Support\Carbon::parse($tanggalBulan->last());
+                        @endphp
+                        <section data-bulan @if ($kunci === $bulanAktif) data-aktif @endif>
+                            <div class="mb-3 flex items-center justify-between gap-2">
+                                <button type="button" data-geser="-1" aria-label="Bulan sebelumnya" @disabled($loop->first) class="flex size-10 items-center justify-center rounded-full border border-border text-primary hover:bg-primary-subtle disabled:opacity-35 disabled:hover:bg-transparent"><x-icon name="chevron-down" class="size-5 rotate-90" /></button>
+                                <h3 class="text-xl font-extrabold tracking-tight">{{ $bulan->translatedFormat('F Y') }}</h3>
+                                <button type="button" data-geser="1" aria-label="Bulan berikutnya" @disabled($loop->last) class="flex size-10 items-center justify-center rounded-full border border-border text-primary hover:bg-primary-subtle disabled:opacity-35 disabled:hover:bg-transparent"><x-icon name="chevron-down" class="size-5 -rotate-90" /></button>
+                            </div>
+                            <div class="mb-2 grid grid-cols-5 gap-2 border-b border-border pb-2 text-center text-xs font-semibold text-text-secondary">
+                                @foreach (['Sen', 'Sel', 'Rab', 'Kam', 'Jum'] as $hari)<span>{{ $hari }}</span>@endforeach
+                            </div>
+                            <div class="grid grid-cols-5 gap-2">
+                                @for (; $senin->lte($akhir); $senin->addWeek())
+                                    @for ($i = 0; $i < 5; $i++)
+                                        @php $d = $senin->copy()->addDays($i); $day = $d->toDateString(); @endphp
+                                        @if ($d->isSameMonth($bulan))
+                                            <x-day-chip :date="$d->day" :label="$d->translatedFormat('l, j F Y')" :selected="$day === $tanggal"
+                                                :state="$tanggalSaya->contains($day) ? 'terdaftar' : ($bebas->contains($day) ? null : 'tutup')"
+                                                :note="in_array($d->format('m-d'), $libur, true) ? 'Libur' : null"
+                                                :href="route('mahasiswa.registrasi', [...$query, 'tanggal' => $day])" />
+                                        @else
+                                            <span aria-hidden="true"></span>
+                                        @endif
+                                    @endfor
                                 @endfor
-                            @endfor
-                        </div>
-                    </div>
+                            </div>
+                        </section>
+                    @endforeach
+                </div>
+                @foreach ($sesiSaya as $s)
+                    <x-note tone="success" class="text-[13px]">{{ $s->keteranganMinggu() }}</x-note>
                 @endforeach
                 {{-- Memilih slot = POST tahan: slot dikunci sementara untuk Anda agar tidak diambil mahasiswa lain --}}
                 <form method="post" action="{{ route('mahasiswa.tahan') }}" data-keep-scroll class="grid grid-cols-2 gap-3 sm:grid-cols-4">
