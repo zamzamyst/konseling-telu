@@ -19,7 +19,7 @@
                     @php $status = $s->registrasiAktif ? ['info', 'Terisi'] : ($s->aktif ? ['success', 'Tersedia'] : ['neutral', 'Nonaktif']); @endphp
                     <tr>
                         <td>{{ $s->konselor->pengguna->nama }}</td>
-                        <td>{{ $s->mulai->translatedFormat('D, j M') }}</td>
+                        <td><span class="md:hidden">{{ $s->mulai->translatedFormat('D, j M') }}</span><span class="hidden md:inline">{{ $s->mulai->translatedFormat('l, j M') }}</span></td>
                         <td>{{ $s->mulai->format('H.i') }}–{{ $s->selesai->format('H.i') }}</td>
                         <td><x-badge :tone="$status[0]">{{ $status[1] }}</x-badge></td>
                         <td>{{ $s->registrasiAktif?->mahasiswa->nama ?? '—' }}</td>

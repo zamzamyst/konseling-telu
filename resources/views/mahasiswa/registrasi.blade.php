@@ -64,7 +64,8 @@
                                 <button type="button" data-geser="1" aria-label="Bulan berikutnya" @disabled($loop->last) class="flex size-10 items-center justify-center rounded-full border border-border text-primary hover:bg-primary-subtle disabled:opacity-35 disabled:hover:bg-transparent"><x-icon name="chevron-down" class="size-5 -rotate-90" /></button>
                             </div>
                             <div class="mb-2 grid grid-cols-5 gap-2 border-b border-border pb-2 text-center text-xs font-semibold text-text-secondary">
-                                @foreach (['Sen', 'Sel', 'Rab', 'Kam', 'Jum'] as $hari)<span>{{ $hari }}</span>@endforeach
+                                {{-- Nama lengkap di layar lebar, singkatan di ponsel --}}
+                                @foreach (['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'] as $hari)<span><span class="sm:hidden">{{ substr($hari, 0, 3) }}</span><span class="hidden sm:inline">{{ $hari }}</span></span>@endforeach
                             </div>
                             <div class="grid grid-cols-5 gap-2">
                                 @for (; $senin->lte($akhir); $senin->addWeek())
