@@ -210,6 +210,23 @@ class ScreensTest extends TestCase
         $this->assertSame(2, $semua->filter(fn ($p) => $p->registrasi->laporan->terkirim())->count());
     }
 
+    public function test_admin_report_list_searches_student_by_name_or_nim(): void
+    {
+        $l = LaporanKonseling::sudahDikirim()->with('registrasi.mahasiswa')->first();
+        $mhs = $l->registrasi->mahasiswa;
+        $this->actingAs($this->admin());
+        foreach ([$mhs->nama, strtoupper($mhs->nama), substr($mhs->nama, 1, 4), $mhs->nim, substr($mhs->nim, 4, 5)] as $kata) {
+            $ids = collect($this->get('/admin/laporan?cari='.urlencode($kata))->assertOk()->viewData('daftar')->items())->pluck('id');
+            $this->assertTrue($ids->contains($l->id), "cari '{$kata}'");
+        }
+        $semua = $this->get('/admin/laporan')->viewData('daftar')->total();
+        $hasil = $this->get('/admin/laporan?cari='.urlencode($mhs->nim))->viewData('daftar');
+        $this->assertLessThan($semua, $hasil->total());
+        $this->assertSame(0, $this->get('/admin/laporan?cari=tidakada999')->viewData('daftar')->total());
+        $this->get('/admin/laporan?cari=%25')->assertOk(); // karakter khusus LIKE tidak mencocokkan semua
+        $this->assertSame(0, $this->get('/admin/laporan?cari=%25')->viewData('daftar')->total());
+    }
+
     public function test_admin_report_list_filters_by_counselor_and_sorts_by_last_sent(): void
     {
         $konselor = $this->konselor()->konselor;

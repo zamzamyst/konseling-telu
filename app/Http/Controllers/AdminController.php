@@ -51,7 +51,7 @@ class AdminController extends Controller
     public function laporan(Request $request)
     {
         $filter = $request->validate([
-            'konselor' => 'nullable|integer', 'dari' => 'nullable|date', 'sampai' => 'nullable|date',
+            'cari' => 'nullable|string|max:100', 'konselor' => 'nullable|integer', 'dari' => 'nullable|date', 'sampai' => 'nullable|date',
             'urut' => 'nullable|in:kirim_baru,kirim_lama,sesi_baru,sesi_lama',
         ]);
         $urut = $filter['urut'] ?? 'kirim_baru';
@@ -60,6 +60,11 @@ class AdminController extends Controller
             : SlotJadwal::select('slot_jadwal.mulai')->join('registrasi', 'registrasi.slot_jadwal_id', '=', 'slot_jadwal.id')->whereColumn('registrasi.id', 'laporan_konseling.registrasi_id');
 
         $daftar = LaporanKonseling::sudahDikirim()->with(self::RELASI_LAPORAN)
+            ->when($filter['cari'] ?? null, function ($q, $cari) {
+                // Nama tanpa memperhatikan huruf besar/kecil (LIKE PostgreSQL membedakannya), NIM sebagian
+                $kata = '%'.addcslashes(mb_strtolower(trim($cari)), '%_\\').'%';
+                $q->whereHas('registrasi.mahasiswa', fn ($m) => $m->whereRaw('lower(nama) like ?', [$kata])->orWhere('nim', 'like', $kata));
+            })
             ->when($filter['konselor'] ?? null, fn ($q, $id) => $q->whereHas('registrasi.slot', fn ($s) => $s->where('konselor_id', $id)))
             ->when($filter['dari'] ?? null, fn ($q, $d) => $q->whereHas('registrasi.slot', fn ($s) => $s->whereDate('mulai', '>=', $d)))
             ->when($filter['sampai'] ?? null, fn ($q, $d) => $q->whereHas('registrasi.slot', fn ($s) => $s->whereDate('mulai', '<=', $d)))

@@ -3,6 +3,7 @@
     <x-page-header title="Laporan Konseling" subtitle="Laporan yang dikirim konselor. Pilih konselor untuk melihat laporannya saja." />
 
     <form method="get" action="{{ route('admin.laporan') }}" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <x-field type="search" label="Cari mahasiswa" name="cari" :value="$filter['cari'] ?? ''" placeholder="Nama atau NIM" maxlength="100" onchange="this.form.submit()" class="sm:col-span-2 xl:col-span-4" />
         <x-field type="select" label="Konselor" name="konselor" :value="$filter['konselor'] ?? ''" onchange="this.form.submit()"
             :options="['' => 'Semua konselor'] + $konselorList->mapWithKeys(fn ($k) => [$k->id => $k->pengguna->nama])->all()" />
         <x-field type="select" label="Urutkan" name="urut" :value="$urut" onchange="this.form.submit()"
@@ -41,7 +42,7 @@
                 </td>
             </tr>
         @empty
-            <tr><td colspan="8" class="text-center text-text-secondary">Tidak ada laporan yang cocok.</td></tr>
+            <tr><td colspan="8" class="text-center text-text-secondary">Tidak ada laporan yang cocok dengan pencarian atau filter ini.</td></tr>
         @endforelse
     </x-table>
     {{ $daftar->links() }}
