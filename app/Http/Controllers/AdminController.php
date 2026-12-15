@@ -52,7 +52,7 @@ class AdminController extends Controller
     {
         $filter = $request->validate([
             'konselor' => 'nullable|integer', 'dari' => 'nullable|date', 'sampai' => 'nullable|date',
-            'urut' => 'nullable|in:kirim_lama,sesi_baru,sesi_lama',
+            'urut' => 'nullable|in:kirim_baru,kirim_lama,sesi_baru,sesi_lama',
         ]);
         $urut = $filter['urut'] ?? 'kirim_baru';
         $kolom = str_starts_with($urut, 'kirim')

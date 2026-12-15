@@ -213,6 +213,10 @@ class ScreensTest extends TestCase
     public function test_admin_report_list_filters_by_counselor_and_sorts_by_last_sent(): void
     {
         $konselor = $this->konselor()->konselor;
+        // Setiap pilihan urutan di formulir (termasuk bawaan) harus diterima
+        foreach (['kirim_baru', 'kirim_lama', 'sesi_baru', 'sesi_lama'] as $urut) {
+            $this->actingAs($this->admin())->get("/admin/laporan?konselor={$konselor->id}&urut={$urut}&dari=&sampai=")->assertOk()->assertSessionHasNoErrors();
+        }
         $daftar = $this->actingAs($this->admin())->get('/admin/laporan?konselor='.$konselor->id)->assertOk()->viewData('daftar');
         $this->assertNotEmpty($daftar->items());
         foreach ($daftar as $l) {
