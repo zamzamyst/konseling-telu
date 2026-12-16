@@ -134,7 +134,7 @@ class MahasiswaController extends Controller
     {
         abort_unless($registrasi->mahasiswa_id === $request->user()->id, 403);
         if (! $registrasi->bisaDibatalkan()) {
-            return redirect()->route('mahasiswa.riwayat')->withErrors(['batal' => 'Sesi ini tidak dapat dibatalkan karena sudah masuk hari konseling.']);
+            return redirect()->route('mahasiswa.riwayat')->withErrors(['batal' => 'Sesi ini tidak dapat dibatalkan karena sudah melewati batas pembatalan.']);
         }
         $registrasi->update(['status' => 'dibatalkan', 'dibatalkan_pada' => now()]);
         AuditLog::catat('pembatalan', 'registrasi', $registrasi->id, 'aktif', 'dibatalkan');

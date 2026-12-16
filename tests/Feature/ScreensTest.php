@@ -422,17 +422,17 @@ class ScreensTest extends TestCase
         $daftar($jumat)->assertSessionHas('berhasil');
     }
 
-    public function test_cancellation_is_allowed_until_midnight_before_the_session_day(): void
+    public function test_cancellation_is_allowed_until_two_days_before_the_session(): void
     {
         $rizky = $this->mahasiswa();
         $reg = $rizky->registrasi()->where('status', 'aktif')->whereHas('slot', fn ($q) => $q->where('mulai', '>', now()))->first();
 
         $this->actingAs(User::where('peran', 'mahasiswa')->where('id', '!=', $rizky->id)->first())->post("/mahasiswa/riwayat/{$reg->id}/batalkan")->assertForbidden();
 
-        Carbon::setTestNow($reg->slot->mulai->copy()->startOfDay());
+        Carbon::setTestNow($reg->slot->mulai->copy()->startOfDay()->subDay()); // 00.00 di hari H-1: sudah lewat
         $this->actingAs($rizky)->post("/mahasiswa/riwayat/{$reg->id}/batalkan")->assertSessionHasErrors('batal');
 
-        Carbon::setTestNow($reg->slot->mulai->copy()->startOfDay()->subSecond());
+        Carbon::setTestNow($reg->slot->mulai->copy()->startOfDay()->subDay()->subSecond());
         $this->actingAs($rizky)->post("/mahasiswa/riwayat/{$reg->id}/batalkan")->assertSessionHas('status');
         $this->assertSame('dibatalkan', $reg->fresh()->status);
     }

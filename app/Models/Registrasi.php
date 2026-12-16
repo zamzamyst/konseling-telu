@@ -53,7 +53,7 @@ class Registrasi extends Model
         return 'Anda sudah terdaftar '.$this->slot->mulai->translatedFormat('l, j M Y').' dengan '.$this->slot->konselor->pengguna->nama.'. Satu minggu hanya untuk satu sesi.';
     }
 
-    // Aturan mitra: batal sebelum pukul 00.00 di hari konseling
+    // Aturan mitra: batal paling lambat dua hari sebelum sesi pukul 23.59 (sesi Kamis: Selasa 23.59)
     public function batasPembatalan()
     {
         return self::batasUntuk($this->slot->mulai);
@@ -61,12 +61,12 @@ class Registrasi extends Model
 
     public static function batasUntuk(CarbonInterface $mulai): CarbonInterface
     {
-        return $mulai->copy()->startOfDay()->subMinute();
+        return $mulai->copy()->startOfDay()->subDay()->subMinute();
     }
 
     public function bisaDibatalkan(): bool
     {
-        return $this->status === 'aktif' && now()->lt($this->slot->mulai->copy()->startOfDay());
+        return $this->status === 'aktif' && now()->lt($this->slot->mulai->copy()->startOfDay()->subDay());
     }
 
     // terjadwal | selesai | dibatalkan (untuk tampilan riwayat mahasiswa)

@@ -1,7 +1,7 @@
 {{-- Halaman masuk: hero di kiri, formulir kaca di kanan --}}
 @props(['title'])
 @php
-    $chips = ['Rahasia terjaga', 'Jadwal pasti', 'Satu slot satu mahasiswa', 'Konselor profesional', 'Hasil dikirim admin', 'Batal hingga sehari sebelumnya', 'Akademik', 'Karier', 'Pribadi', 'Sosial'];
+    $chips = ['Rahasia terjaga', 'Jadwal pasti', 'Satu slot satu mahasiswa', 'Konselor profesional', 'Hasil dikirim admin', 'Batal hingga 2 hari sebelumnya', 'Akademik', 'Karier', 'Pribadi', 'Sosial'];
 @endphp
 <!DOCTYPE html>
 <html lang="id">

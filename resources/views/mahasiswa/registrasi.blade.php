@@ -150,7 +150,7 @@
                     <x-button type="submit" variant="ghost" class="w-full">Batalkan pilihan</x-button>
                 </form>
             @endif
-            <p class="mt-2 text-center text-xs text-text-secondary">Satu sesi per minggu. Pembatalan paling lambat sehari sebelum sesi, sebelum pukul 00.00.</p>
+            <p class="mt-2 text-center text-xs text-text-secondary">Satu sesi per minggu. Pembatalan paling lambat 2 hari sebelum sesi, pukul 23.59.</p>
         </x-card>
     </div>
 
@@ -165,7 +165,7 @@
                         </div>
                     @endforeach
                 </dl>
-                <x-note tone="warning" class="mt-4">Pembatalan dapat dilakukan paling lambat {{ \App\Models\Registrasi::batasUntuk($dipilih->mulai)->translatedFormat('l, j M Y \p\u\k\u\l H.i') }} WIB (sehari sebelum sesi).</x-note>
+                <x-note tone="warning" class="mt-4">Pembatalan dapat dilakukan paling lambat {{ \App\Models\Registrasi::batasUntuk($dipilih->mulai)->translatedFormat('l, j M Y \p\u\k\u\l H.i') }} WIB (2 hari sebelum sesi).</x-note>
                 <form method="post" action="{{ route('mahasiswa.daftar') }}" class="mt-4 flex justify-end gap-3">
                     @csrf
                     <input type="hidden" name="slot_jadwal_id" value="{{ $dipilih->id }}">
