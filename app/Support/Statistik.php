@@ -36,60 +36,34 @@ final class Statistik
     public static function hitung(Carbon $dari, Carbon $sampai): array
     {
         $kini = now();
-        $dalam = fn ($q, string $kolom = 's.mulai') => $q->where($kolom, '>=', $dari)->where($kolom, '<', $sampai);
-
-        $reg = $dalam(DB::table('registrasi as r')->join('slot_jadwal as s', 's.id', '=', 'r.slot_jadwal_id')
+        $reg = DB::table('registrasi as r')->join('slot_jadwal as s', 's.id', '=', 'r.slot_jadwal_id')
             ->leftJoin('laporan_konseling as l', 'l.registrasi_id', '=', 'r.id')
             ->leftJoin('kategori_keluhan as k', 'k.id', '=', 'l.kategori_keluhan_id')
-            ->leftJoin('tingkat_urgensi as u', 'u.id', '=', 'l.tingkat_urgensi_id'))
-            ->get(['r.slot_jadwal_id', 'r.status', 's.mulai', 'l.id as laporan_id', 'k.nama as kategori', 'u.nama as urgensi', 'u.id as urgensi_id'])
+            ->where('s.mulai', '>=', $dari)->where('s.mulai', '<', $sampai)
+            ->get(['r.status', 's.mulai', 'l.id as laporan_id', 'k.nama as kategori'])
             ->map(fn ($r) => tap($r, fn ($r) => $r->mulai = Carbon::parse($r->mulai)));
-        $aktif = $reg->where('status', 'aktif');
-        $terlaksana = $aktif->filter(fn ($r) => $r->mulai->lte($kini));
-        $laporan = $reg->whereNotNull('laporan_id');
+        $terlaksana = $reg->filter(fn ($r) => $r->status === 'aktif' && $r->mulai->lte($kini));
 
-        // Slot yang sudah lewat per konselor: terisi = punya registrasi aktif
-        $terisiIds = $aktif->pluck('slot_jadwal_id')->flip();
-        $konselor = $dalam(DB::table('slot_jadwal as s')->join('konselor as k', 'k.id', '=', 's.konselor_id')
-            ->join('pengguna as p', 'p.id', '=', 'k.pengguna_id'))
-            ->where('s.aktif', true)->where('s.mulai', '<=', $kini)->get(['s.id', 'k.id as konselor_id', 'p.nama'])
-            ->groupBy('konselor_id')
-            ->map(fn ($slots) => [
-                'nama' => $slots->first()->nama,
-                'slot' => $slots->count(),
-                'terisi' => $slots->filter(fn ($s) => $terisiIds->has($s->id))->count(),
-            ])->sortBy('nama')->values()->all();
-        $slot = array_sum(array_column($konselor, 'slot'));
-        $terisi = array_sum(array_column($konselor, 'terisi'));
-
-        $bulan = $sesi = $perLaporan = [];
+        $bulan = $sesi = [];
         for ($t = $dari->copy(); $t->lt($sampai); $t->addMonth()) {
             $bulan[] = $t->copy();
             $sesi[] = $terlaksana->filter(fn ($r) => $r->mulai->isSameMonth($t))->count();
-            $perLaporan[] = $laporan->filter(fn ($r) => $r->mulai->isSameMonth($t))->count();
         }
 
-        $panas = [];
-        foreach ($aktif as $r) {
-            $panas[$r->mulai->isoWeekday()][$r->mulai->hour] = ($panas[$r->mulai->isoWeekday()][$r->mulai->hour] ?? 0) + 1;
+        // Hari paling diminati: semua pendaftaran aktif (termasuk yang akan datang), Senin–Jumat
+        $hari = array_fill_keys(['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'], 0);
+        foreach ($reg->where('status', 'aktif') as $r) {
+            $nama = array_keys($hari)[$r->mulai->isoWeekday() - 1] ?? null;
+            if ($nama) {
+                $hari[$nama]++;
+            }
         }
-
-        // Laporan terkirim: punya catatan kirim di audit log
-        $terkirim = DB::table('audit_log')->where('entitas', 'laporan_konseling')->where('status_sesudah', 'Diajukan')->pluck('entitas_id')->flip();
 
         return [
             'terlaksana' => $terlaksana->count(),
-            'pembatalan' => $reg->count() > 0 ? $reg->where('status', 'dibatalkan')->count() / $reg->count() : null,
-            'dibatalkan' => $reg->where('status', 'dibatalkan')->count(),
-            'utilisasi' => $slot > 0 ? $terisi / $slot : null,
-            'slot' => $slot,
-            'terisi' => $terisi,
-            'konselor' => $konselor,
-            'bulan' => $bulan, 'sesi' => $sesi, 'laporan' => $perLaporan,
-            'kategori' => self::gabungkanKecil($laporan->countBy('kategori')->sortDesc()->all()),
-            'urgensi' => $laporan->sortBy('urgensi_id')->countBy('urgensi')->all(),
-            'panas' => $panas,
-            'jumlahLaporan' => $laporan->filter(fn ($r) => $terkirim->has($r->laporan_id))->count(),
+            'hari' => $hari,
+            'bulan' => $bulan, 'sesi' => $sesi,
+            'kategori' => self::gabungkanKecil($reg->whereNotNull('laporan_id')->countBy('kategori')->sortDesc()->all()),
         ];
     }
 

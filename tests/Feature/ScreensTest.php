@@ -70,7 +70,7 @@ class ScreensTest extends TestCase
                 $res->assertDontSee($nim);
             }
         }
-        $this->actingAs($this->admin())->get('/admin/dashboard?rentang=semua')->assertSee('Sesi terlaksana')->assertSee('Kategori keluhan');
+        $this->actingAs($this->admin())->get('/admin/dashboard?rentang=semua')->assertSee('Sesi terlaksana')->assertSee('Kategori keluhan')->assertSee('Hari paling diminati');
     }
 
     public function test_dashboard_numbers_match_the_database(): void
@@ -79,11 +79,11 @@ class ScreensTest extends TestCase
         $s = \App\Support\Statistik::hitung($dari, $sampai);
         $laporan = LaporanKonseling::whereHas('registrasi.slot', fn ($q) => $q->where('mulai', '>=', $dari)->where('mulai', '<', $sampai))->count();
 
-        $this->assertSame($laporan, array_sum($s['laporan']));
-        $this->assertSame($laporan, array_sum($s['urgensi']));
         $this->assertSame($laporan, array_sum($s['kategori']));
         $this->assertSame($s['terlaksana'], array_sum($s['sesi']));
-        $this->assertLessThanOrEqual(1.0, $s['utilisasi']);
+        $this->assertSame(['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'], array_keys($s['hari']));
+        $aktif = \App\Models\Registrasi::where('status', 'aktif')->whereHas('slot', fn ($q) => $q->where('mulai', '>=', $dari)->where('mulai', '<', $sampai))->count();
+        $this->assertSame($aktif, array_sum($s['hari']));
         $this->assertCount(count($s['bulan']), $s['sesi']);
     }
 
